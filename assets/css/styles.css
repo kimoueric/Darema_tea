@@ -244,7 +244,7 @@ input {
   top: 0;
   left: 0;
   width: 100%;
-  background-color: rgba(250, 245, 238, 0.94);
+  background-color: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(14px);
   z-index: var(--z-fixed);
   transition: box-shadow .4s, background-color .4s;
@@ -366,6 +366,10 @@ input {
 }
 
 /*=============== HOME ===============*/
+.home {
+  background-color: var(--white-color);
+}
+
 .home__container {
   padding-block: 2rem 3rem;
   row-gap: 3.5rem;
@@ -443,15 +447,12 @@ input {
   display: flex;
   justify-content: center;
   align-items: center;
+  box-shadow: none;
+  filter: none;
 }
 
 .home__glow {
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  background: radial-gradient(circle, rgba(196, 139, 79, 0.28) 0%, rgba(250, 245, 238, 0) 70%);
-  border-radius: 50%;
-  z-index: 1;
+  display: none;
 }
 
 .home__hero-img {
@@ -459,8 +460,17 @@ input {
   width: 65%;
   max-width: 480px;
   z-index: 2;
-  filter: var(--shadow-img);
+  filter: none;
   border-radius: 2rem;
+}
+
+.home__hero-video {
+  aspect-ratio: 1176 / 1760;
+  object-fit: cover;
+  overflow: hidden;
+  box-shadow: none;
+  filter: none;
+  display: block;
 }
 
 /* Floating aesthetic leaves */

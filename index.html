@@ -20,6 +20,9 @@
    <!--=============== CSS RESPONSIVE (après styles.css) ===============-->
    <link rel="stylesheet" href="assets/css/responsive.css">
 
+   <!--=============== CSS PANIER & PRÉCOMMANDE ===============-->
+   <link rel="stylesheet" href="assets/css/cart.css">
+
    <title>DAREMA TEA | Bubble Tea, Milkshake & Boissons Gourmandes à Yamoussoukro</title>
    <meta name="description"
       content="DAREMA TEA à Yamoussoukro : Le goût du bonheur dans chaque gorgée ♡. Boba tea, Roi du cacao, Milkshake Oreo. Ingrédients de qualité et livraison chez toi !">
@@ -58,11 +61,10 @@
          </div>
 
          <div class="nav__buttons">
-            <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20passer%20commande%20!"
-               target="_blank" class="nav__cta">
-               <i class="ri-whatsapp-fill"></i>
-               <span>07 87 50 13 12</span>
-            </a>
+            <button type="button" class="nav__cart-btn" id="nav-cart-btn" aria-label="Voir mon panier">
+               <i class="ri-shopping-bag-3-line"></i>
+               <span class="nav__cart-badge" id="nav-cart-badge" style="display: none;">0</span>
+            </button>
 
             <div class="nav__toggle" id="nav-toggle">
                <i class="ri-menu-3-line"></i>
@@ -97,9 +99,10 @@
             </div>
 
             <div class="home__images">
-               <div class="home__glow"></div>
-               <img src="assets/img/drink-boba-tea.png" alt="Le Trio DAREMA Bubble Tea Drinks" class="home__hero-img">
-
+               <video id="hero-video" class="home__hero-img home__hero-video" muted playsinline preload="none">
+                  <source src="assets/video/darma-video.mp4#t=1,3" type="video/mp4">
+                  Votre navigateur ne prend pas en charge la lecture de vidéos.
+               </video>
             </div>
          </div>
       </section>
@@ -126,10 +129,14 @@
 
                <div class="products__bottom">
                   <span class="products__price">2 000 F CFA</span>
-                  <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20commander%20un%20Boba%20Tea%20à%202000F%20!"
-                     target="_blank" class="products__order-btn">
-                     <i class="ri-whatsapp-fill"></i> Commander
-                  </a>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="boba-signature"
+                     data-name="Boba Tea Signature"
+                     data-price="2000"
+                     data-img="assets/img/drink-boba-tea.png"
+                     data-category="Bubble Tea">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
                </div>
             </article>
 
@@ -145,10 +152,14 @@
 
                <div class="products__bottom">
                   <span class="products__price">2 000 F CFA</span>
-                  <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20commander%20un%20Roi%20du%20Cacao%20à%202000F%20!"
-                     target="_blank" class="products__order-btn">
-                     <i class="ri-whatsapp-fill"></i> Commander
-                  </a>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="roi-cacao"
+                     data-name="Roi du Cacao"
+                     data-price="2000"
+                     data-img="assets/img/drink-roi-cacao.png"
+                     data-category="Boisson Gourmande">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
                </div>
             </article>
 
@@ -164,48 +175,60 @@
 
                <div class="products__bottom">
                   <span class="products__price">2 500 F CFA</span>
-                  <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20commander%20un%20Milkshake%20Oreo%20à%202500F%20!"
-                     target="_blank" class="products__order-btn">
-                     <i class="ri-whatsapp-fill"></i> Commander
-                  </a>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="milkshake-oreo"
+                     data-name="Milkshake Oreo"
+                     data-price="2500"
+                     data-img="assets/img/drink-milkshake-oreo.png"
+                     data-category="Milkshake">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
                </div>
             </article>
 
             <!-- Product 4 -->
-            <!-- <article class="products__card">
+            <article class="products__card">
                <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/recipe-whipped-cream.png"
-                     alt="Supplément Crème Fouettée" class="products__img chantily">
+                  <img loading="lazy" decoding="async" src="assets/img/drink-passion-1.png" alt="Bubble Tea Passion"
+                     class="products__img">
                </div>
-               <span class="products__category">Extra Topping</span>
-               <h3 class="products__name">Supplément Chantilly</h3>
-               <p class="products__desc">Crème fouettée généreuse & coulis caramel ou chocolat au choix.</p>
+               <span class="products__category">Bubble Tea</span>
+               <h3 class="products__name">Bubble Tea Passion</h3>
+               <p class="products__desc">Thé fruité exotique au fruit de la passion & perles savoureuses.</p>
 
                <div class="products__bottom">
-                  <span class="products__price">+ 500 F CFA</span>
-                  <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20ajouter%20un%20supplément%20Chantilly%20à%20500F%20!"
-                     target="_blank" class="products__order-btn">
-                     <i class="ri-whatsapp-fill"></i> Ajouter
-                  </a>
+                  <span class="products__price">2 000 F CFA</span>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="passion"
+                     data-name="Bubble Tea Passion"
+                     data-price="2000"
+                     data-img="assets/img/drink-passion-1.png"
+                     data-category="Bubble Tea">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
                </div>
-            </article> -->
+            </article>
 
             <!-- Product 5 -->
             <article class="products__card">
                <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-passion-1.png" alt="Pack Trio DAREMA"
+                  <img loading="lazy" decoding="async" src="assets/img/product-trio.png" alt="Pack Trio DAREMA"
                      class="products__img">
                </div>
-               <span class="products__category">Bubble Tea</span>
-               <h3 class="products__name">Passion</h3>
-               <p class="products__desc">Fruité & rafraîchissant</p>
+               <span class="products__category">Offre Découverte</span>
+               <h3 class="products__name">Pack Trio DAREMA</h3>
+               <p class="products__desc">Le trio complet à partager : Boba, Cacao & Passion fraîcheur.</p>
 
                <div class="products__bottom">
-                  <span class="products__price">2 500 F CFA</span>
-                  <a href="https://wa.me/2250787501312?text=Bonjour%20DAREMA%20TEA%2C%20je%20souhaite%20commander%20le%20Pack%20Trio%20DAREMA%20!"
-                     target="_blank" class="products__order-btn">
-                     <i class="ri-whatsapp-fill"></i> Commander
-                  </a>
+                  <span class="products__price">5 500 F CFA</span>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="pack-trio"
+                     data-name="Pack Trio DAREMA"
+                     data-price="5500"
+                     data-img="assets/img/product-trio.png"
+                     data-category="Offre Découverte">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
                </div>
             </article>
          </div>
@@ -387,6 +410,9 @@
 
    <!--=============== MAIN JS ===============-->
    <script src="assets/js/main.js"></script>
+
+   <!--=============== PANIER & PRÉCOMMANDE JS ===============-->
+   <script src="assets/js/cart.js"></script>
 </body>
 
 </html>
