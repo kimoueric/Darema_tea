@@ -144,12 +144,12 @@
 
         msg += '👤 *CLIENT*\n';
         msg += `📝 Nom : ${order.customer.fullName.trim()}\n`;
-        msg += `📱 Téléphone : ${order.customer.phone.trim()}\n\n`;
+        msg += `📞 Téléphone : ${order.customer.phone.trim()}\n\n`;
 
-        msg += '🛍️ *COMMANDE*\n';
+        msg += '🛒 *COMMANDE*\n';
         order.items.forEach(item => {
             const itemSubtotal = (item.price * item.quantity).toLocaleString('fr-FR');
-            msg += `• ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
+            msg += `- ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
         });
 
         const hasTapioca = (order.supplements.tapioca || 0) > 0;
@@ -159,11 +159,11 @@
             msg += '\n➕ *SUPPLÉMENTS*\n';
             if (hasTapioca) {
                 const tapTotal = (order.supplements.tapioca * SUPPLEMENT_PRICES.tapioca).toLocaleString('fr-FR');
-                msg += `• Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
+                msg += `- Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
             }
             if (hasChantilly) {
                 const chanTotal = (order.supplements.chantilly * SUPPLEMENT_PRICES.chantilly).toLocaleString('fr-FR');
-                msg += `• Chantilly × ${order.supplements.chantilly} — ${chanTotal} FCFA\n`;
+                msg += `- Chantilly × ${order.supplements.chantilly} — ${chanTotal} FCFA\n`;
             }
         }
 
