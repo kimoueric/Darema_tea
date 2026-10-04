@@ -1,0 +1,184 @@
+/* Responsive refinements: loaded after the main stylesheet. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+.nav__toggle,
+.nav__close {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media screen and (max-width: 1149px) {
+  .nav__menu {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .nav__menu.show-menu {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+  }
+}
+
+/* Keep the tall bubble-tea photo visually balanced instead of letting it
+   dictate the height of the first screen. */
+.home__hero-img {
+  width: auto;
+  max-width: 100%;
+  max-height: min(60svh, 35rem);
+  object-fit: contain;
+}
+
+@media screen and (max-width: 575px) {
+  :root {
+    --header-height: 4.5rem;
+  }
+
+  .container {
+    margin-inline: 1rem;
+  }
+
+  .section {
+    padding-block: 4.5rem 1.5rem;
+  }
+
+  .home {
+    padding-top: calc(var(--header-height) + 1.25rem);
+  }
+
+  .home__container {
+    padding-block: 0 2.5rem;
+    row-gap: 2.5rem;
+  }
+
+  .home__tagline {
+    font-size: clamp(1.45rem, 7vw, 1.8rem);
+  }
+
+  .home__badge {
+    max-width: 100%;
+    line-height: 1.45;
+    letter-spacing: 1.2px;
+  }
+
+  .home__title {
+    font-size: clamp(2.15rem, 10.5vw, 2.8rem);
+    line-height: 1.12;
+  }
+
+  .home__description {
+    margin-bottom: 1.5rem;
+  }
+
+  .home__actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: .75rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .home__actions .button {
+    min-height: 48px;
+    width: 100%;
+  }
+
+  .home__highlights {
+    gap: .6rem;
+  }
+
+  .home__highlight-pill {
+    min-height: 40px;
+    padding-inline: .8rem;
+  }
+
+  .home__images {
+    min-height: 22rem;
+    align-items: center;
+  }
+
+  .home__glow {
+    width: min(82vw, 20rem);
+    height: min(82vw, 20rem);
+  }
+
+  .home__hero-img {
+    max-height: min(54svh, 27rem);
+  }
+
+  .about__tag-badge {
+    right: .75rem;
+  }
+
+  .recipe__item,
+  .about__point,
+  .contact__card {
+    align-items: flex-start;
+  }
+
+  .contact__container {
+    border-radius: 2rem;
+    padding: 2.75rem 1.25rem;
+  }
+
+  .footer__form {
+    flex-direction: column;
+    gap: .5rem;
+    border-radius: 1.25rem;
+  }
+
+  .footer__input {
+    min-height: 44px;
+    padding-left: .75rem;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  .nav__cta {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav__cta span {
+    display: none;
+  }
+
+  .nav__buttons {
+    gap: .25rem;
+  }
+
+  .home__highlight-pill {
+    font-size: .78rem;
+  }
+}
+
+@media screen and (min-width: 576px) and (max-width: 1149px) {
+  .home {
+    padding-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .home__container {
+    padding-top: 0;
+  }
+
+  .home__hero-img {
+    max-height: 32rem;
+  }
+}
+
+@media screen and (min-width: 1150px) {
+  .home__images {
+    min-height: 38rem;
+  }
+
+  .home__hero-img {
+    max-height: 36rem;
+  }
+}
