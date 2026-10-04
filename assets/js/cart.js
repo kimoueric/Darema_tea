@@ -140,13 +140,13 @@
       7. GÉNÉRATION DU MESSAGE WHATSAPP
     ===================================================================*/
     function generateWhatsAppMessage(order) {
-        let msg = '🧋 *NOUVELLE COMMANDE — DAREMA TEA*\n\n';
+        let msg = '*NOUVELLE COMMANDE — DAREMA TEA*\n\n';
 
-        msg += '👤 *CLIENT*\n';
-        msg += `📝 Nom : ${order.customer.fullName.trim()}\n`;
-        msg += `📞 Téléphone : ${order.customer.phone.trim()}\n\n`;
+        msg += '*CLIENT*\n';
+        msg += `Nom : ${order.customer.fullName.trim()}\n`;
+        msg += `Téléphone : ${order.customer.phone.trim()}\n\n`;
 
-        msg += '🛒 *COMMANDE*\n';
+        msg += '*COMMANDE*\n';
         order.items.forEach(item => {
             const itemSubtotal = (item.price * item.quantity).toLocaleString('fr-FR');
             msg += `- ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
@@ -156,7 +156,7 @@
         const hasChantilly = (order.supplements.chantilly || 0) > 0;
 
         if (hasTapioca || hasChantilly) {
-            msg += '\n➕ *SUPPLÉMENTS*\n';
+            msg += '\n*SUPPLÉMENTS*\n';
             if (hasTapioca) {
                 const tapTotal = (order.supplements.tapioca * SUPPLEMENT_PRICES.tapioca).toLocaleString('fr-FR');
                 msg += `- Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
@@ -167,15 +167,15 @@
             }
         }
 
-        msg += `\n💰 *TOTAL : ${order.total.toLocaleString('fr-FR')} FCFA*\n\n`;
+        msg += `\n*TOTAL : ${order.total.toLocaleString('fr-FR')} FCFA*\n\n`;
 
-        msg += '🚚 *LIVRAISON*\n';
-        msg += `📅 ${order.deliveryDate}\n`;
-        msg += `🕒 ${order.deliverySlot}\n`;
+        msg += '*LIVRAISON*\n';
+        msg += `Date : ${order.deliveryDate}\n`;
+        msg += `Heure : ${order.deliverySlot}\n`;
         const loc = order.customer.precision && order.customer.precision.trim().length > 0
             ? `${order.customer.location.trim()} (${order.customer.precision.trim()})`
             : order.customer.location.trim();
-        msg += `📍 Yamoussoukro — ${loc}`;
+        msg += `Lieu : Yamoussoukro — ${loc}`;
 
         return msg;
     }
