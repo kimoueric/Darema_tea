@@ -12,6 +12,19 @@
         chantilly: 500,
         tapioca: 500
     };
+    const ORDER_TIME_ZONE = 'Africa/Abidjan';
+    const ORDER_OPEN_HOUR = 13;
+    const ORDER_CLOSE_HOUR = 19;
+    const ORDER_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+        timeZone: ORDER_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23'
+    });
 
     // État du panier & commande
     const state = {
@@ -128,6 +141,66 @@
         return calculateSubtotal(items) + calculateSupplementsTotal(supplements) + deliveryFee;
     }
 
+    function getOrderSchedule(now = new Date()) {
+        const parts = Object.fromEntries(
+            ORDER_TIME_FORMATTER.formatToParts(now)
+                .filter(part => part.type !== 'literal')
+                .map(part => [part.type, Number(part.value)])
+        );
+        const localNow = Date.UTC(
+            parts.year,
+            parts.month - 1,
+            parts.day,
+            parts.hour,
+            parts.minute,
+            parts.second
+        );
+        const secondsToday = parts.hour * 3600 + parts.minute * 60 + parts.second;
+        const isOpen = secondsToday >= ORDER_OPEN_HOUR * 3600
+            && secondsToday < ORDER_CLOSE_HOUR * 3600;
+        const boundaryHour = isOpen ? ORDER_CLOSE_HOUR : ORDER_OPEN_HOUR;
+        const boundaryDate = new Date(localNow);
+
+        if (!isOpen && secondsToday >= ORDER_CLOSE_HOUR * 3600) {
+            boundaryDate.setUTCDate(boundaryDate.getUTCDate() + 1);
+        }
+
+        boundaryDate.setUTCHours(boundaryHour, 0, 0, 0);
+
+        return {
+            isOpen,
+            secondsRemaining: Math.max(0, Math.floor((boundaryDate.getTime() - localNow) / 1000))
+        };
+    }
+
+    function formatCountdown(totalSeconds) {
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        return [hours, minutes, seconds]
+            .map(value => String(value).padStart(2, '0'))
+            .join(':');
+    }
+
+    function updateOrderHours() {
+        const schedule = getOrderSchedule();
+        const status = document.getElementById('order-hours');
+        const addButtons = document.querySelectorAll('.js-add-to-cart');
+
+        addButtons.forEach(button => {
+            button.disabled = !schedule.isOpen;
+            button.setAttribute('aria-disabled', String(!schedule.isOpen));
+        });
+
+        if (status) {
+            status.classList.toggle('is-open', schedule.isOpen);
+            status.classList.toggle('is-closed', !schedule.isOpen);
+            status.textContent = schedule.isOpen
+                ? `Commandes ouvertes · fermeture dans ${formatCountdown(schedule.secondsRemaining)} (jusqu’à 19 h)`
+                : `Commandes fermées · réouverture dans ${formatCountdown(schedule.secondsRemaining)} (à 13 h)`;
+        }
+    }
+
     function getTotalItemCount() {
         return state.items.reduce((acc, item) => acc + item.quantity, 0);
     }
@@ -184,6 +257,12 @@
       ACTIONS SUR LE PANIER
     ===================================================================*/
     function addItem(product) {
+        if (!getOrderSchedule().isOpen) {
+            updateOrderHours();
+            showToast('Les commandes sont ouvertes de 13 h à 19 h.');
+            return;
+        }
+
         const existingIndex = state.items.findIndex(item => item.id === product.id);
         if (existingIndex > -1) {
             state.items[existingIndex].quantity += 1;
@@ -583,6 +662,12 @@
       FINALISATION ET ENVOI WHATSAPP
     ===================================================================*/
     function finalizeWhatsAppOrder() {
+        if (!getOrderSchedule().isOpen) {
+            updateOrderHours();
+            showToast('Les commandes sont fermées. Revenez à partir de 13 h.');
+            return;
+        }
+
         const nextDeliveryDate = calculateDeliveryDate();
         const formattedDate = formatDeliveryDate(nextDeliveryDate);
         const total = calculateTotal(state.items, state.supplements);
@@ -1183,6 +1268,8 @@
         injectCartElements();
         setupEventListeners();
         updateUI();
+        updateOrderHours();
+        window.setInterval(updateOrderHours, 1000);
     }
 
     if (document.readyState === 'loading') {
@@ -1204,6 +1291,7 @@
         calculateDeliveryDate,
         formatDeliveryDate,
         generateWhatsAppMessage,
+        getOrderSchedule,
         getState: () => ({ ...state })
     };
 })();
