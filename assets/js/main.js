@@ -93,56 +93,10 @@ if (typeof ScrollReveal !== 'undefined') {
 const heroVideo = document.getElementById('hero-video')
 
 if (heroVideo) {
-    const START_TIME = 1.0
-    const END_TIME = 3.0
     const desktopHero = window.matchMedia('(min-width: 1150px)')
-    let isFinished = false
-
-    const setStartTime = () => {
-        if (!isFinished && heroVideo.currentTime < START_TIME) {
-            heroVideo.currentTime = START_TIME
-        }
-    }
-
-    const stopAtEnd = () => {
-        if (isFinished) return
-
-        if (heroVideo.currentTime >= END_TIME) {
-            isFinished = true
-            heroVideo.pause()
-            heroVideo.currentTime = END_TIME
-            return
-        }
-
-        if (!heroVideo.paused) {
-            requestAnimationFrame(stopAtEnd)
-        }
-    }
-
-    heroVideo.addEventListener('loadedmetadata', setStartTime)
-    heroVideo.addEventListener('canplay', setStartTime)
-
-    heroVideo.addEventListener('play', () => {
-        if (isFinished) return
-        setStartTime()
-        requestAnimationFrame(stopAtEnd)
-    })
-
-    heroVideo.addEventListener('timeupdate', () => {
-        if (isFinished) return
-        if (heroVideo.currentTime >= END_TIME) {
-            isFinished = true
-            heroVideo.pause()
-            heroVideo.currentTime = END_TIME
-        }
-    })
-
-    if (heroVideo.readyState >= 1) {
-        setStartTime()
-    }
 
     const syncHeroVideo = () => {
-        if (desktopHero.matches && !isFinished) {
+        if (desktopHero.matches) {
             heroVideo.play().catch(() => {})
         } else {
             heroVideo.pause()
