@@ -4,392 +4,415 @@
  */
 
 (function () {
-    'use strict';
+  "use strict";
 
-    // Constantes métier
-    const WHATSAPP_NUMBER = '2250787501312';
-    const SUPPLEMENT_PRICES = {
-        chantilly: 500,
-        tapioca: 500
-    };
-    const ORDER_TIME_ZONE = 'Africa/Abidjan';
-    const ORDER_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
-        timeZone: ORDER_TIME_ZONE,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23'
-    });
+  // Constantes métier
+  const WHATSAPP_NUMBER = "2250787501312";
+  const SUPPLEMENT_PRICES = {
+    chantilly: 500,
+    tapioca: 500,
+  };
+  const ORDER_TIME_ZONE = "Africa/Abidjan";
+  const ORDER_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+    timeZone: ORDER_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
 
-    // État du panier & commande
-    const state = {
-        items: [],
-        supplements: {
-            chantilly: 0,
-            tapioca: 0
-        },
-        customer: {
-            fullName: '',
-            phone: '',
-            location: '',
-            precision: ''
-        },
-        deliverySlot: '13h00 – 14h00',
-        currentStep: 1 // 1: Panier, 2: Livraison, 3: Récapitulatif
-    };
+  // État du panier & commande
+  const state = {
+    items: [],
+    supplements: {
+      chantilly: 0,
+      tapioca: 0,
+    },
+    customer: {
+      fullName: "",
+      phone: "",
+      location: "",
+      precision: "",
+    },
+    deliverySlot: "13h00 – 14h00",
+    currentStep: 1, // 1: Panier, 2: Livraison, 3: Récapitulatif
+  };
 
-    // Stockage local
-    const STORAGE_KEY = 'darema_tea_order_v1';
+  // Stockage local
+  const STORAGE_KEY = "darema_tea_order_v1";
 
-    function saveState() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                items: state.items,
-                supplements: state.supplements,
-                customer: state.customer,
-                deliverySlot: state.deliverySlot
-            }));
-        } catch (e) {
-            console.warn('Impossible de sauvegarder le panier dans localStorage', e);
-        }
+  function saveState() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          items: state.items,
+          supplements: state.supplements,
+          customer: state.customer,
+          deliverySlot: state.deliverySlot,
+        }),
+      );
+    } catch (e) {
+      console.warn("Impossible de sauvegarder le panier dans localStorage", e);
     }
+  }
 
-    function loadState() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-                const data = JSON.parse(raw);
-                if (Array.isArray(data.items)) state.items = data.items;
-                if (data.supplements) {
-                    state.supplements.chantilly = Number(data.supplements.chantilly) || 0;
-                    state.supplements.tapioca = Number(data.supplements.tapioca) || 0;
-                }
-                if (data.customer) {
-                    state.customer = { ...state.customer, ...data.customer };
-                }
-                if (data.deliverySlot) {
-                    state.deliverySlot = data.deliverySlot;
-                }
-            }
-        } catch (e) {
-            console.warn('Erreur lors du chargement du panier depuis localStorage', e);
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.items)) state.items = data.items;
+        if (data.supplements) {
+          state.supplements.chantilly = Number(data.supplements.chantilly) || 0;
+          state.supplements.tapioca = Number(data.supplements.tapioca) || 0;
         }
+        if (data.customer) {
+          state.customer = { ...state.customer, ...data.customer };
+        }
+        if (data.deliverySlot) {
+          state.deliverySlot = data.deliverySlot;
+        }
+      }
+    } catch (e) {
+      console.warn(
+        "Erreur lors du chargement du panier depuis localStorage",
+        e,
+      );
     }
+  }
 
-    /*===================================================================
+  /*===================================================================
       4. RÈGLES MÉTIER : CALCUL AUTOMATIQUE DE LA DATE DE LIVRAISON
       - Avant 19 h -> prise en compte le jour même
       - À partir de 19 h -> prise en compte le lendemain
       - Livraison le lendemain de la prise en compte, sauf le dimanche
     ===================================================================*/
-    function calculateDeliveryDate(orderDate = new Date()) {
-        const parts = Object.fromEntries(
-            ORDER_TIME_FORMATTER.formatToParts(orderDate)
-                .filter(part => part.type !== 'literal')
-                .map(part => [part.type, Number(part.value)])
-        );
-        const d = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12));
+  function calculateDeliveryDate(orderDate = new Date()) {
+    const parts = Object.fromEntries(
+      ORDER_TIME_FORMATTER.formatToParts(orderDate)
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, Number(part.value)]),
+    );
+    const d = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12));
 
-        if (parts.hour >= 19) {
-            d.setUTCDate(d.getUTCDate() + 1);
-        }
+    // if (parts.hour >= 19) {
+    //     d.setUTCDate(d.getUTCDate() + 1);
+    // }
 
-        const day = d.getUTCDay(); // 0: Dimanche, 1: Lundi, ..., 6: Samedi
-        let daysToAdd = 1;
-        if (day === 6) {
-            // Samedi -> livraison lundi (dimanche non travaillé).
-            daysToAdd = 2;
-        }
-
-        if (day === 0) {
-            // Dimanche -> livraison lundi.
-            daysToAdd = 1;
-        }
-
-        d.setUTCDate(d.getUTCDate() + daysToAdd);
-        return d;
+    const day = d.getUTCDay(); // 0: Dimanche, 1: Lundi, ..., 6: Samedi
+    let daysToAdd = 1;
+    if (day === 6) {
+      // Samedi -> livraison lundi (dimanche non travaillé).
+      daysToAdd = 2;
     }
 
-    function formatDeliveryDate(date) {
-        const formatted = date.toLocaleDateString('fr-FR', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone: ORDER_TIME_ZONE
-        });
-        return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    if (day === 0) {
+      // Dimanche -> livraison lundi.
+      daysToAdd = 1;
     }
 
-    // Exposer la fonction calculateDeliveryDate globalement pour conformité et tests
-    window.calculateDeliveryDate = calculateDeliveryDate;
-    window.formatDeliveryDate = formatDeliveryDate;
+    d.setUTCDate(d.getUTCDate() + daysToAdd);
+    return d;
+  }
 
-    /*===================================================================
+  function formatDeliveryDate(date) {
+    const formatted = date.toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: ORDER_TIME_ZONE,
+    });
+    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  }
+
+  // Exposer la fonction calculateDeliveryDate globalement pour conformité et tests
+  window.calculateDeliveryDate = calculateDeliveryDate;
+  window.formatDeliveryDate = formatDeliveryDate;
+
+  /*===================================================================
       CALCULS FINANCIERS
     ===================================================================*/
-    function calculateSubtotal(items) {
-        return items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    }
+  function calculateSubtotal(items) {
+    return items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  }
 
-    function calculateSupplementsTotal(supplements) {
-        const chantilly = (supplements.chantilly || 0) * SUPPLEMENT_PRICES.chantilly;
-        const tapioca = (supplements.tapioca || 0) * SUPPLEMENT_PRICES.tapioca;
-        return chantilly + tapioca;
-    }
+  function calculateSupplementsTotal(supplements) {
+    const chantilly =
+      (supplements.chantilly || 0) * SUPPLEMENT_PRICES.chantilly;
+    const tapioca = (supplements.tapioca || 0) * SUPPLEMENT_PRICES.tapioca;
+    return chantilly + tapioca;
+  }
 
-    function calculateTotal(items, supplements, deliveryFee = 0) {
-        return calculateSubtotal(items) + calculateSupplementsTotal(supplements) + deliveryFee;
-    }
+  function calculateTotal(items, supplements, deliveryFee = 0) {
+    return (
+      calculateSubtotal(items) +
+      calculateSupplementsTotal(supplements) +
+      deliveryFee
+    );
+  }
 
-    function getTotalItemCount() {
-        return state.items.reduce((acc, item) => acc + item.quantity, 0);
-    }
+  function getTotalItemCount() {
+    return state.items.reduce((acc, item) => acc + item.quantity, 0);
+  }
 
-    function formatMoney(amount) {
-        return amount.toLocaleString('fr-FR') + ' FCFA';
-    }
+  function formatMoney(amount) {
+    return amount.toLocaleString("fr-FR") + " FCFA";
+  }
 
-    /*===================================================================
+  /*===================================================================
       7. GÉNÉRATION DU MESSAGE WHATSAPP
     ===================================================================*/
-    function generateWhatsAppMessage(order) {
-        let msg = '*NOUVELLE COMMANDE — DAREMA TEA*\n\n';
+  function generateWhatsAppMessage(order) {
+    let msg = "*NOUVELLE COMMANDE — DAREMA TEA*\n\n";
 
-        msg += '*CLIENT*\n';
-        msg += `Nom : ${order.customer.fullName.trim()}\n`;
-        msg += `Téléphone : ${order.customer.phone.trim()}\n\n`;
+    msg += "*CLIENT*\n";
+    msg += `Nom : ${order.customer.fullName.trim()}\n`;
+    msg += `Téléphone : ${order.customer.phone.trim()}\n\n`;
 
-        msg += '*COMMANDE*\n';
-        order.items.forEach(item => {
-            const itemSubtotal = (item.price * item.quantity).toLocaleString('fr-FR');
-            msg += `- ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
-        });
+    msg += "*COMMANDE*\n";
+    order.items.forEach((item) => {
+      const itemSubtotal = (item.price * item.quantity).toLocaleString("fr-FR");
+      msg += `- ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
+    });
 
-        const hasTapioca = (order.supplements.tapioca || 0) > 0;
-        const hasChantilly = (order.supplements.chantilly || 0) > 0;
+    const hasTapioca = (order.supplements.tapioca || 0) > 0;
+    const hasChantilly = (order.supplements.chantilly || 0) > 0;
 
-        if (hasTapioca || hasChantilly) {
-            msg += '\n*SUPPLÉMENTS*\n';
-            if (hasTapioca) {
-                const tapTotal = (order.supplements.tapioca * SUPPLEMENT_PRICES.tapioca).toLocaleString('fr-FR');
-                msg += `- Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
-            }
-            if (hasChantilly) {
-                const chanTotal = (order.supplements.chantilly * SUPPLEMENT_PRICES.chantilly).toLocaleString('fr-FR');
-                msg += `- Chantilly × ${order.supplements.chantilly} — ${chanTotal} FCFA\n`;
-            }
-        }
-
-        msg += `\n*TOTAL : ${order.total.toLocaleString('fr-FR')} FCFA*\n\n`;
-
-        msg += '*LIVRAISON*\n';
-        msg += `Date : ${order.deliveryDate}\n`;
-        msg += `Heure : ${order.deliverySlot}\n`;
-        const loc = order.customer.precision && order.customer.precision.trim().length > 0
-            ? `${order.customer.location.trim()} (${order.customer.precision.trim()})`
-            : order.customer.location.trim();
-        msg += `Lieu : Yamoussoukro — ${loc}`;
-
-        return msg;
+    if (hasTapioca || hasChantilly) {
+      msg += "\n*SUPPLÉMENTS*\n";
+      if (hasTapioca) {
+        const tapTotal = (
+          order.supplements.tapioca * SUPPLEMENT_PRICES.tapioca
+        ).toLocaleString("fr-FR");
+        msg += `- Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
+      }
+      if (hasChantilly) {
+        const chanTotal = (
+          order.supplements.chantilly * SUPPLEMENT_PRICES.chantilly
+        ).toLocaleString("fr-FR");
+        msg += `- Chantilly × ${order.supplements.chantilly} — ${chanTotal} FCFA\n`;
+      }
     }
 
-    /*===================================================================
+    msg += `\n*TOTAL : ${order.total.toLocaleString("fr-FR")} FCFA*\n\n`;
+
+    msg += "*LIVRAISON*\n";
+    msg += `Date : ${order.deliveryDate}\n`;
+    msg += `Heure : ${order.deliverySlot}\n`;
+    const loc =
+      order.customer.precision && order.customer.precision.trim().length > 0
+        ? `${order.customer.location.trim()} (${order.customer.precision.trim()})`
+        : order.customer.location.trim();
+    msg += `Lieu : Yamoussoukro — ${loc}`;
+
+    return msg;
+  }
+
+  /*===================================================================
       ACTIONS SUR LE PANIER
     ===================================================================*/
-    function addItem(product) {
-        const existingIndex = state.items.findIndex(item => item.id === product.id);
-        if (existingIndex > -1) {
-            state.items[existingIndex].quantity += 1;
-        } else {
-            state.items.push({
-                id: product.id,
-                name: product.name,
-                price: Number(product.price) || 0,
-                img: product.img || 'assets/img/drink-boba-tea.png',
-                quantity: 1,
-                category: product.category || 'Bubble Tea'
-            });
-        }
-        saveState();
-        updateUI();
-        showToast(`✓ ${product.name} ajouté au panier !`);
-        triggerBadgeAnimation();
+  function addItem(product) {
+    const existingIndex = state.items.findIndex(
+      (item) => item.id === product.id,
+    );
+    if (existingIndex > -1) {
+      state.items[existingIndex].quantity += 1;
+    } else {
+      state.items.push({
+        id: product.id,
+        name: product.name,
+        price: Number(product.price) || 0,
+        img: product.img || "assets/img/drink-boba-tea.png",
+        quantity: 1,
+        category: product.category || "Bubble Tea",
+      });
     }
+    saveState();
+    updateUI();
+    showToast(`✓ ${product.name} ajouté au panier !`);
+    triggerBadgeAnimation();
+  }
 
-    function updateItemQty(productId, delta) {
-        const item = state.items.find(i => i.id === productId);
-        if (!item) return;
+  function updateItemQty(productId, delta) {
+    const item = state.items.find((i) => i.id === productId);
+    if (!item) return;
 
-        item.quantity += delta;
-        if (item.quantity <= 0) {
-            removeItem(productId);
-            return;
-        }
-        saveState();
-        updateUI();
+    item.quantity += delta;
+    if (item.quantity <= 0) {
+      removeItem(productId);
+      return;
     }
+    saveState();
+    updateUI();
+  }
 
-    function removeItem(productId) {
-        state.items = state.items.filter(i => i.id !== productId);
-        saveState();
-        updateUI();
+  function removeItem(productId) {
+    state.items = state.items.filter((i) => i.id !== productId);
+    saveState();
+    updateUI();
+  }
+
+  function toggleSupplement(type, isChecked) {
+    if (isChecked) {
+      if (state.supplements[type] === 0) state.supplements[type] = 1;
+    } else {
+      state.supplements[type] = 0;
     }
+    saveState();
+    updateUI();
+  }
 
-    function toggleSupplement(type, isChecked) {
-        if (isChecked) {
-            if (state.supplements[type] === 0) state.supplements[type] = 1;
-        } else {
-            state.supplements[type] = 0;
-        }
-        saveState();
-        updateUI();
-    }
+  function changeSupplementQty(type, delta) {
+    const current = state.supplements[type] || 0;
+    const next = Math.max(0, current + delta);
+    state.supplements[type] = next;
+    saveState();
+    updateUI();
+  }
 
-    function changeSupplementQty(type, delta) {
-        const current = state.supplements[type] || 0;
-        const next = Math.max(0, current + delta);
-        state.supplements[type] = next;
-        saveState();
-        updateUI();
-    }
-
-    /*===================================================================
+  /*===================================================================
       GESTION DU DRAWER & DES ÉTAPES
     ===================================================================*/
-    function openDrawer(step = 1) {
-        goToStep(step);
-        const drawer = document.getElementById('cart-drawer');
-        const overlay = document.getElementById('cart-overlay');
-        if (drawer && overlay) {
-            drawer.classList.add('active');
-            overlay.classList.add('active');
-            document.body.style.overflow = 'hidden'; // Empêcher le scroll sous le drawer
-        }
+  function openDrawer(step = 1) {
+    goToStep(step);
+    const drawer = document.getElementById("cart-drawer");
+    const overlay = document.getElementById("cart-overlay");
+    if (drawer && overlay) {
+      drawer.classList.add("active");
+      overlay.classList.add("active");
+      document.body.style.overflow = "hidden"; // Empêcher le scroll sous le drawer
+    }
+  }
+
+  function closeDrawer() {
+    const drawer = document.getElementById("cart-drawer");
+    const overlay = document.getElementById("cart-overlay");
+    if (drawer && overlay) {
+      drawer.classList.remove("active");
+      overlay.classList.remove("active");
+      document.body.style.overflow = "";
+    }
+  }
+
+  function goToStep(step) {
+    state.currentStep = step;
+
+    // Mise à jour de la barre de progression
+    const step1 = document.getElementById("step-indicator-1");
+    const step2 = document.getElementById("step-indicator-2");
+    const step3 = document.getElementById("step-indicator-3");
+    const progressBar = document.getElementById("steps-progress-bar");
+
+    [step1, step2, step3].forEach(
+      (el) => el && el.classList.remove("active", "completed"),
+    );
+
+    if (step === 1) {
+      if (step1) step1.classList.add("active");
+      if (progressBar) progressBar.style.width = "0%";
+    } else if (step === 2) {
+      if (step1) step1.classList.add("completed");
+      if (step2) step2.classList.add("active");
+      if (progressBar) progressBar.style.width = "45%";
+    } else if (step === 3) {
+      if (step1) step1.classList.add("completed");
+      if (step2) step2.classList.add("completed");
+      if (step3) step3.classList.add("active");
+      if (progressBar) progressBar.style.width = "90%";
     }
 
-    function closeDrawer() {
-        const drawer = document.getElementById('cart-drawer');
-        const overlay = document.getElementById('cart-overlay');
-        if (drawer && overlay) {
-            drawer.classList.remove('active');
-            overlay.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-    }
+    // Affichage des vues
+    const view1 = document.getElementById("cart-view-1");
+    const view2 = document.getElementById("cart-view-2");
+    const view3 = document.getElementById("cart-view-3");
 
-    function goToStep(step) {
-        state.currentStep = step;
+    if (view1) view1.classList.toggle("active", step === 1);
+    if (view2) view2.classList.toggle("active", step === 2);
+    if (view3) view3.classList.toggle("active", step === 3);
 
-        // Mise à jour de la barre de progression
-        const step1 = document.getElementById('step-indicator-1');
-        const step2 = document.getElementById('step-indicator-2');
-        const step3 = document.getElementById('step-indicator-3');
-        const progressBar = document.getElementById('steps-progress-bar');
+    // Scroll en haut du drawer
+    const body = document.querySelector(".cart-body");
+    if (body) body.scrollTop = 0;
 
-        [step1, step2, step3].forEach(el => el && el.classList.remove('active', 'completed'));
+    renderCurrentStep();
+  }
 
-        if (step === 1) {
-            if (step1) step1.classList.add('active');
-            if (progressBar) progressBar.style.width = '0%';
-        } else if (step === 2) {
-            if (step1) step1.classList.add('completed');
-            if (step2) step2.classList.add('active');
-            if (progressBar) progressBar.style.width = '45%';
-        } else if (step === 3) {
-            if (step1) step1.classList.add('completed');
-            if (step2) step2.classList.add('completed');
-            if (step3) step3.classList.add('active');
-            if (progressBar) progressBar.style.width = '90%';
-        }
-
-        // Affichage des vues
-        const view1 = document.getElementById('cart-view-1');
-        const view2 = document.getElementById('cart-view-2');
-        const view3 = document.getElementById('cart-view-3');
-
-        if (view1) view1.classList.toggle('active', step === 1);
-        if (view2) view2.classList.toggle('active', step === 2);
-        if (view3) view3.classList.toggle('active', step === 3);
-
-        // Scroll en haut du drawer
-        const body = document.querySelector('.cart-body');
-        if (body) body.scrollTop = 0;
-
-        renderCurrentStep();
-    }
-
-    /*===================================================================
+  /*===================================================================
       RENDU INTERFACE (UI)
     ===================================================================*/
-    function updateUI() {
-        updateBadges();
-        renderCurrentStep();
+  function updateUI() {
+    updateBadges();
+    renderCurrentStep();
+  }
+
+  function updateBadges() {
+    const count = getTotalItemCount();
+    const total = calculateTotal(state.items, state.supplements);
+
+    // Header badge
+    const navBadge = document.getElementById("nav-cart-badge");
+    if (navBadge) {
+      navBadge.textContent = count;
+      navBadge.style.display = count > 0 ? "inline-flex" : "none";
     }
 
-    function updateBadges() {
-        const count = getTotalItemCount();
-        const total = calculateTotal(state.items, state.supplements);
+    // Header count dans le drawer
+    const headerCount = document.getElementById("cart-header-count");
+    if (headerCount) {
+      headerCount.textContent =
+        count > 0 ? `(${count} article${count > 1 ? "s" : ""})` : "";
+    }
+  }
 
-        // Header badge
-        const navBadge = document.getElementById('nav-cart-badge');
-        if (navBadge) {
-            navBadge.textContent = count;
-            navBadge.style.display = count > 0 ? 'inline-flex' : 'none';
-        }
+  function triggerBadgeAnimation() {
+    const badges = document.querySelectorAll(".nav__cart-badge");
+    badges.forEach((b) => {
+      b.classList.remove("cart-badge-bounce");
+      void b.offsetWidth; // trigger reflow
+      b.classList.add("cart-badge-bounce");
+    });
+  }
 
-        // Header count dans le drawer
-        const headerCount = document.getElementById('cart-header-count');
-        if (headerCount) {
-            headerCount.textContent = count > 0 ? `(${count} article${count > 1 ? 's' : ''})` : '';
-        }
+  function renderCurrentStep() {
+    if (state.currentStep === 1) renderStep1();
+    if (state.currentStep === 2) renderStep2();
+    if (state.currentStep === 3) renderStep3();
+  }
+
+  /* Étape 1 : Panier */
+  function renderStep1() {
+    const listEl = document.getElementById("cart-items-list");
+    const emptyEl = document.getElementById("cart-empty-state");
+    const footerEl = document.getElementById("cart-step1-footer");
+    const supplementsEl = document.getElementById("cart-supplements-section");
+
+    const subtotal = calculateSubtotal(state.items);
+    const suppTotal = calculateSupplementsTotal(state.supplements);
+    const total = calculateTotal(state.items, state.supplements);
+
+    if (state.items.length === 0) {
+      if (listEl) listEl.style.display = "none";
+      if (supplementsEl) supplementsEl.style.display = "none";
+      if (emptyEl) emptyEl.style.display = "block";
+      if (footerEl) footerEl.style.display = "none";
+      return;
     }
 
-    function triggerBadgeAnimation() {
-        const badges = document.querySelectorAll('.nav__cart-badge');
-        badges.forEach(b => {
-            b.classList.remove('cart-badge-bounce');
-            void b.offsetWidth; // trigger reflow
-            b.classList.add('cart-badge-bounce');
-        });
-    }
+    if (emptyEl) emptyEl.style.display = "none";
+    if (listEl) listEl.style.display = "flex";
+    if (supplementsEl) supplementsEl.style.display = "block";
+    if (footerEl) footerEl.style.display = "block";
 
-    function renderCurrentStep() {
-        if (state.currentStep === 1) renderStep1();
-        if (state.currentStep === 2) renderStep2();
-        if (state.currentStep === 3) renderStep3();
-    }
-
-    /* Étape 1 : Panier */
-    function renderStep1() {
-        const listEl = document.getElementById('cart-items-list');
-        const emptyEl = document.getElementById('cart-empty-state');
-        const footerEl = document.getElementById('cart-step1-footer');
-        const supplementsEl = document.getElementById('cart-supplements-section');
-
-        const subtotal = calculateSubtotal(state.items);
-        const suppTotal = calculateSupplementsTotal(state.supplements);
-        const total = calculateTotal(state.items, state.supplements);
-
-        if (state.items.length === 0) {
-            if (listEl) listEl.style.display = 'none';
-            if (supplementsEl) supplementsEl.style.display = 'none';
-            if (emptyEl) emptyEl.style.display = 'block';
-            if (footerEl) footerEl.style.display = 'none';
-            return;
-        }
-
-        if (emptyEl) emptyEl.style.display = 'none';
-        if (listEl) listEl.style.display = 'flex';
-        if (supplementsEl) supplementsEl.style.display = 'block';
-        if (footerEl) footerEl.style.display = 'block';
-
-        // Rendu des articles
-        if (listEl) {
-            listEl.innerHTML = state.items.map(item => `
+    // Rendu des articles
+    if (listEl) {
+      listEl.innerHTML = state.items
+        .map(
+          (item) => `
                 <div class="cart-item" data-id="${item.id}">
                     <div class="cart-item__img-box">
                         <img src="${item.img}" alt="${item.name}" class="cart-item__img">
@@ -410,278 +433,300 @@
                         </button>
                     </div>
                 </div>
-            `).join('');
-        }
-
-        // Rendu des suppléments
-        const chantillyCheckbox = document.getElementById('supp-chantilly-check');
-        const tapiocaCheckbox = document.getElementById('supp-tapioca-check');
-        const chantillyQty = document.getElementById('supp-chantilly-qty');
-        const tapiocaQty = document.getElementById('supp-tapioca-qty');
-
-        if (chantillyCheckbox) chantillyCheckbox.checked = (state.supplements.chantilly || 0) > 0;
-        if (tapiocaCheckbox) tapiocaCheckbox.checked = (state.supplements.tapioca || 0) > 0;
-        if (chantillyQty) chantillyQty.textContent = state.supplements.chantilly || 0;
-        if (tapiocaQty) tapiocaQty.textContent = state.supplements.tapioca || 0;
-
-        // Breakdown step 1
-        const subtotalEl = document.getElementById('cart-subtotal-val');
-        const suppValEl = document.getElementById('cart-supplements-val');
-        const totalEl = document.getElementById('cart-total-val');
-
-        if (subtotalEl) subtotalEl.textContent = formatMoney(subtotal);
-        if (suppValEl) suppValEl.textContent = suppTotal > 0 ? `+ ${formatMoney(suppTotal)}` : '0 FCFA';
-        if (totalEl) totalEl.textContent = formatMoney(total);
+            `,
+        )
+        .join("");
     }
 
-    /* Étape 2 : Livraison & Précommande */
-    function renderStep2() {
-        const nextDeliveryDate = calculateDeliveryDate();
-        const formattedDate = formatDeliveryDate(nextDeliveryDate);
+    // Rendu des suppléments
+    const chantillyCheckbox = document.getElementById("supp-chantilly-check");
+    const tapiocaCheckbox = document.getElementById("supp-tapioca-check");
+    const chantillyQty = document.getElementById("supp-chantilly-qty");
+    const tapiocaQty = document.getElementById("supp-tapioca-qty");
 
-        // Date calculée
-        const dateEl = document.getElementById('delivery-date-display');
-        if (dateEl) {
-            dateEl.textContent = formattedDate;
-        }
+    if (chantillyCheckbox)
+      chantillyCheckbox.checked = (state.supplements.chantilly || 0) > 0;
+    if (tapiocaCheckbox)
+      tapiocaCheckbox.checked = (state.supplements.tapioca || 0) > 0;
+    if (chantillyQty)
+      chantillyQty.textContent = state.supplements.chantilly || 0;
+    if (tapiocaQty) tapiocaQty.textContent = state.supplements.tapioca || 0;
 
-        // Pré-remplissage des inputs formulaire
-        const inputName = document.getElementById('delivery-name');
-        const inputPhone = document.getElementById('delivery-phone');
-        const inputLocation = document.getElementById('delivery-location');
-        const inputPrecision = document.getElementById('delivery-precision');
+    // Breakdown step 1
+    const subtotalEl = document.getElementById("cart-subtotal-val");
+    const suppValEl = document.getElementById("cart-supplements-val");
+    const totalEl = document.getElementById("cart-total-val");
 
-        if (inputName && !inputName.value) inputName.value = state.customer.fullName;
-        if (inputPhone && !inputPhone.value) inputPhone.value = state.customer.phone;
-        if (inputLocation && !inputLocation.value) inputLocation.value = state.customer.location;
-        if (inputPrecision && !inputPrecision.value) inputPrecision.value = state.customer.precision;
+    if (subtotalEl) subtotalEl.textContent = formatMoney(subtotal);
+    if (suppValEl)
+      suppValEl.textContent =
+        suppTotal > 0 ? `+ ${formatMoney(suppTotal)}` : "0 FCFA";
+    if (totalEl) totalEl.textContent = formatMoney(total);
+  }
 
-        // Créneau sélectionné
-        const slotRadios = document.querySelectorAll('input[name="delivery-slot"]');
-        slotRadios.forEach(radio => {
-            radio.checked = (radio.value === state.deliverySlot);
-        });
+  /* Étape 2 : Livraison & Précommande */
+  function renderStep2() {
+    const nextDeliveryDate = calculateDeliveryDate();
+    const formattedDate = formatDeliveryDate(nextDeliveryDate);
 
-        // Total dans le bouton step 2
-        const total = calculateTotal(state.items, state.supplements);
-        const btnTotal = document.getElementById('step2-btn-total');
-        if (btnTotal) btnTotal.textContent = `(${formatMoney(total)})`;
+    // Date calculée
+    const dateEl = document.getElementById("delivery-date-display");
+    if (dateEl) {
+      dateEl.textContent = formattedDate;
     }
 
-    /* Étape 3 : Récapitulatif Final & WhatsApp */
-    function renderStep3() {
-        const nextDeliveryDate = calculateDeliveryDate();
-        const formattedDate = formatDeliveryDate(nextDeliveryDate);
-        const total = calculateTotal(state.items, state.supplements);
+    // Pré-remplissage des inputs formulaire
+    const inputName = document.getElementById("delivery-name");
+    const inputPhone = document.getElementById("delivery-phone");
+    const inputLocation = document.getElementById("delivery-location");
+    const inputPrecision = document.getElementById("delivery-precision");
 
-        // Liste des articles récap
-        const recapItemsEl = document.getElementById('recap-items-container');
-        if (recapItemsEl) {
-            let html = state.items.map(item => `
+    if (inputName && !inputName.value)
+      inputName.value = state.customer.fullName;
+    if (inputPhone && !inputPhone.value)
+      inputPhone.value = state.customer.phone;
+    if (inputLocation && !inputLocation.value)
+      inputLocation.value = state.customer.location;
+    if (inputPrecision && !inputPrecision.value)
+      inputPrecision.value = state.customer.precision;
+
+    // Créneau sélectionné
+    const slotRadios = document.querySelectorAll('input[name="delivery-slot"]');
+    slotRadios.forEach((radio) => {
+      radio.checked = radio.value === state.deliverySlot;
+    });
+
+    // Total dans le bouton step 2
+    const total = calculateTotal(state.items, state.supplements);
+    const btnTotal = document.getElementById("step2-btn-total");
+    if (btnTotal) btnTotal.textContent = `(${formatMoney(total)})`;
+  }
+
+  /* Étape 3 : Récapitulatif Final & WhatsApp */
+  function renderStep3() {
+    const nextDeliveryDate = calculateDeliveryDate();
+    const formattedDate = formatDeliveryDate(nextDeliveryDate);
+    const total = calculateTotal(state.items, state.supplements);
+
+    // Liste des articles récap
+    const recapItemsEl = document.getElementById("recap-items-container");
+    if (recapItemsEl) {
+      let html = state.items
+        .map(
+          (item) => `
                 <div class="recap-item-row">
                     <span class="recap-item-row__name">${item.name} × ${item.quantity}</span>
                     <span class="recap-item-row__dots"></span>
                     <span class="recap-item-row__price">${formatMoney(item.price * item.quantity)}</span>
                 </div>
-            `).join('');
+            `,
+        )
+        .join("");
 
-            // Suppléments si présents
-            if (state.supplements.tapioca > 0) {
-                html += `
+      // Suppléments si présents
+      if (state.supplements.tapioca > 0) {
+        html += `
                     <div class="recap-item-row">
                         <span class="recap-item-row__name">Perles de tapioca × ${state.supplements.tapioca}</span>
                         <span class="recap-item-row__dots"></span>
                         <span class="recap-item-row__price">+ ${formatMoney(state.supplements.tapioca * SUPPLEMENT_PRICES.tapioca)}</span>
                     </div>
                 `;
-            }
-            if (state.supplements.chantilly > 0) {
-                html += `
+      }
+      if (state.supplements.chantilly > 0) {
+        html += `
                     <div class="recap-item-row">
                         <span class="recap-item-row__name">Chantilly × ${state.supplements.chantilly}</span>
                         <span class="recap-item-row__dots"></span>
                         <span class="recap-item-row__price">+ ${formatMoney(state.supplements.chantilly * SUPPLEMENT_PRICES.chantilly)}</span>
                     </div>
                 `;
-            }
+      }
 
-            recapItemsEl.innerHTML = html;
-        }
-
-        // Total récapitulatif
-        const recapTotalEl = document.getElementById('recap-total-val');
-        if (recapTotalEl) recapTotalEl.textContent = formatMoney(total);
-
-        // Infos livraison récap
-        const recapDateEl = document.getElementById('recap-delivery-date');
-        const recapSlotEl = document.getElementById('recap-delivery-slot');
-        const recapLocEl = document.getElementById('recap-delivery-location');
-        const recapClientEl = document.getElementById('recap-client-info');
-
-        if (recapDateEl) recapDateEl.textContent = formattedDate;
-        if (recapSlotEl) recapSlotEl.textContent = state.deliverySlot;
-
-        if (recapLocEl) {
-            const prec = state.customer.precision && state.customer.precision.trim() 
-                ? ` (${state.customer.precision.trim()})` 
-                : '';
-            recapLocEl.textContent = `Yamoussoukro — ${state.customer.location.trim()}${prec}`;
-        }
-
-        if (recapClientEl) {
-            recapClientEl.textContent = `${state.customer.fullName.trim()} • ${state.customer.phone.trim()}`;
-        }
+      recapItemsEl.innerHTML = html;
     }
 
-    /*===================================================================
+    // Total récapitulatif
+    const recapTotalEl = document.getElementById("recap-total-val");
+    if (recapTotalEl) recapTotalEl.textContent = formatMoney(total);
+
+    // Infos livraison récap
+    const recapDateEl = document.getElementById("recap-delivery-date");
+    const recapSlotEl = document.getElementById("recap-delivery-slot");
+    const recapLocEl = document.getElementById("recap-delivery-location");
+    const recapClientEl = document.getElementById("recap-client-info");
+
+    if (recapDateEl) recapDateEl.textContent = formattedDate;
+    if (recapSlotEl) recapSlotEl.textContent = state.deliverySlot;
+
+    if (recapLocEl) {
+      const prec =
+        state.customer.precision && state.customer.precision.trim()
+          ? ` (${state.customer.precision.trim()})`
+          : "";
+      recapLocEl.textContent = `Yamoussoukro — ${state.customer.location.trim()}${prec}`;
+    }
+
+    if (recapClientEl) {
+      recapClientEl.textContent = `${state.customer.fullName.trim()} • ${state.customer.phone.trim()}`;
+    }
+  }
+
+  /*===================================================================
       VALIDATION DU FORMULAIRE DE LIVRAISON (STEP 2 -> STEP 3)
     ===================================================================*/
-    function validateAndProceedToStep3() {
-        const inputName = document.getElementById('delivery-name');
-        const inputPhone = document.getElementById('delivery-phone');
-        const inputLocation = document.getElementById('delivery-location');
-        const inputPrecision = document.getElementById('delivery-precision');
+  function validateAndProceedToStep3() {
+    const inputName = document.getElementById("delivery-name");
+    const inputPhone = document.getElementById("delivery-phone");
+    const inputLocation = document.getElementById("delivery-location");
+    const inputPrecision = document.getElementById("delivery-precision");
 
-        const nameError = document.getElementById('name-error');
-        const phoneError = document.getElementById('phone-error');
-        const locationError = document.getElementById('location-error');
+    const nameError = document.getElementById("name-error");
+    const phoneError = document.getElementById("phone-error");
+    const locationError = document.getElementById("location-error");
 
-        let isValid = true;
+    let isValid = true;
 
-        // Nom
-        const nameVal = inputName ? inputName.value.trim() : '';
-        if (!nameVal) {
-            if (nameError) nameError.classList.add('visible');
-            if (inputName) inputName.focus();
-            isValid = false;
-        } else {
-            if (nameError) nameError.classList.remove('visible');
-        }
-
-        // Téléphone
-        const phoneVal = inputPhone ? inputPhone.value.trim() : '';
-        if (!phoneVal || phoneVal.length < 8) {
-            if (phoneError) phoneError.classList.add('visible');
-            if (isValid && inputPhone) inputPhone.focus();
-            isValid = false;
-        } else {
-            if (phoneError) phoneError.classList.remove('visible');
-        }
-
-        // Lieu
-        const locationVal = inputLocation ? inputLocation.value.trim() : '';
-        if (!locationVal) {
-            if (locationError) locationError.classList.add('visible');
-            if (isValid && inputLocation) inputLocation.focus();
-            isValid = false;
-        } else {
-            if (locationError) locationError.classList.remove('visible');
-        }
-
-        if (!isValid) return;
-
-        // Enregistrer dans le state
-        state.customer.fullName = nameVal;
-        state.customer.phone = phoneVal;
-        state.customer.location = locationVal;
-        state.customer.precision = inputPrecision ? inputPrecision.value.trim() : '';
-
-        // Récupérer le créneau
-        const selectedSlot = document.querySelector('input[name="delivery-slot"]:checked');
-        if (selectedSlot) {
-            state.deliverySlot = selectedSlot.value;
-        }
-
-        saveState();
-        goToStep(3);
+    // Nom
+    const nameVal = inputName ? inputName.value.trim() : "";
+    if (!nameVal) {
+      if (nameError) nameError.classList.add("visible");
+      if (inputName) inputName.focus();
+      isValid = false;
+    } else {
+      if (nameError) nameError.classList.remove("visible");
     }
 
-    /*===================================================================
+    // Téléphone
+    const phoneVal = inputPhone ? inputPhone.value.trim() : "";
+    if (!phoneVal || phoneVal.length < 8) {
+      if (phoneError) phoneError.classList.add("visible");
+      if (isValid && inputPhone) inputPhone.focus();
+      isValid = false;
+    } else {
+      if (phoneError) phoneError.classList.remove("visible");
+    }
+
+    // Lieu
+    const locationVal = inputLocation ? inputLocation.value.trim() : "";
+    if (!locationVal) {
+      if (locationError) locationError.classList.add("visible");
+      if (isValid && inputLocation) inputLocation.focus();
+      isValid = false;
+    } else {
+      if (locationError) locationError.classList.remove("visible");
+    }
+
+    if (!isValid) return;
+
+    // Enregistrer dans le state
+    state.customer.fullName = nameVal;
+    state.customer.phone = phoneVal;
+    state.customer.location = locationVal;
+    state.customer.precision = inputPrecision
+      ? inputPrecision.value.trim()
+      : "";
+
+    // Récupérer le créneau
+    const selectedSlot = document.querySelector(
+      'input[name="delivery-slot"]:checked',
+    );
+    if (selectedSlot) {
+      state.deliverySlot = selectedSlot.value;
+    }
+
+    saveState();
+    goToStep(3);
+  }
+
+  /*===================================================================
       FINALISATION ET ENVOI WHATSAPP
     ===================================================================*/
-    function finalizeWhatsAppOrder() {
-        const nextDeliveryDate = calculateDeliveryDate();
-        const formattedDate = formatDeliveryDate(nextDeliveryDate);
-        const total = calculateTotal(state.items, state.supplements);
+  function finalizeWhatsAppOrder() {
+    const nextDeliveryDate = calculateDeliveryDate();
+    const formattedDate = formatDeliveryDate(nextDeliveryDate);
+    const total = calculateTotal(state.items, state.supplements);
 
-        const orderData = {
-            customer: state.customer,
-            items: state.items,
-            supplements: state.supplements,
-            deliveryDate: formattedDate,
-            deliverySlot: state.deliverySlot,
-            total: total
-        };
+    const orderData = {
+      customer: state.customer,
+      items: state.items,
+      supplements: state.supplements,
+      deliveryDate: formattedDate,
+      deliverySlot: state.deliverySlot,
+      total: total,
+    };
 
-        const message = generateWhatsAppMessage(orderData);
-        const encoded = encodeURIComponent(message);
-        const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`;
+    const message = generateWhatsAppMessage(orderData);
+    const encoded = encodeURIComponent(message);
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`;
 
-        // Ouvrir WhatsApp
-        window.open(url, '_blank');
+    // Ouvrir WhatsApp
+    window.open(url, "_blank");
 
-        // Notification de confirmation
-        showToast('Commande transmise à WhatsApp ! Merci pour votre confiance ♡');
-    }
+    // Notification de confirmation
+    showToast("Commande transmise à WhatsApp ! Merci pour votre confiance ♡");
+  }
 
-    /*===================================================================
+  /*===================================================================
       TOAST NOTIFICATION
     ===================================================================*/
-    let toastTimeout = null;
-    function showToast(message) {
-        let toast = document.getElementById('cart-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.id = 'cart-toast';
-            toast.className = 'cart-toast';
-            toast.setAttribute('role', 'status');
-            toast.setAttribute('aria-live', 'polite');
-            toast.innerHTML = `
+  let toastTimeout = null;
+  function showToast(message) {
+    let toast = document.getElementById("cart-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "cart-toast";
+      toast.className = "cart-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      toast.innerHTML = `
                 <i class="ri-checkbox-circle-fill cart-toast__icon"></i>
                 <span id="cart-toast-msg"></span>
                 <span class="cart-toast__action" id="cart-toast-action">Voir</span>
             `;
-            document.body.appendChild(toast);
+      document.body.appendChild(toast);
 
-            toast.querySelector('#cart-toast-action').addEventListener('click', () => {
-                openDrawer(1);
-            });
-        }
-
-        const msgEl = document.getElementById('cart-toast-msg');
-        if (msgEl) msgEl.textContent = message;
-
-        toast.classList.add('active');
-
-        if (toastTimeout) clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-            toast.classList.remove('active');
-        }, 3200);
+      toast
+        .querySelector("#cart-toast-action")
+        .addEventListener("click", () => {
+          openDrawer(1);
+        });
     }
 
-    /*===================================================================
+    const msgEl = document.getElementById("cart-toast-msg");
+    if (msgEl) msgEl.textContent = message;
+
+    toast.classList.add("active");
+
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove("active");
+    }, 3200);
+  }
+
+  /*===================================================================
       INJECTION DU HTML DU DRAWER ET DU PANIER
     ===================================================================*/
-    function injectCartElements() {
-        // Bouton Panier dans le Header
-        const navButtons = document.querySelector('.nav__buttons');
-        if (navButtons && !document.getElementById('nav-cart-btn')) {
-            const navCartBtn = document.createElement('button');
-            navCartBtn.type = 'button';
-            navCartBtn.id = 'nav-cart-btn';
-            navCartBtn.className = 'nav__cart-btn';
-            navCartBtn.setAttribute('aria-label', 'Voir le panier');
-            navCartBtn.innerHTML = `
+  function injectCartElements() {
+    // Bouton Panier dans le Header
+    const navButtons = document.querySelector(".nav__buttons");
+    if (navButtons && !document.getElementById("nav-cart-btn")) {
+      const navCartBtn = document.createElement("button");
+      navCartBtn.type = "button";
+      navCartBtn.id = "nav-cart-btn";
+      navCartBtn.className = "nav__cart-btn";
+      navCartBtn.setAttribute("aria-label", "Voir le panier");
+      navCartBtn.innerHTML = `
                 <i class="ri-shopping-bag-3-line"></i>
                 <span class="nav__cart-badge" id="nav-cart-badge" style="display:none;">0</span>
             `;
-            navButtons.insertBefore(navCartBtn, navButtons.firstChild);
-        }
+      navButtons.insertBefore(navCartBtn, navButtons.firstChild);
+    }
 
-        // 3. Overlay & Drawer
-        if (!document.getElementById('cart-drawer')) {
-            const drawerContainer = document.createElement('div');
-            drawerContainer.innerHTML = `
+    // 3. Overlay & Drawer
+    if (!document.getElementById("cart-drawer")) {
+      const drawerContainer = document.createElement("div");
+      drawerContainer.innerHTML = `
                 <div class="cart-overlay" id="cart-overlay"></div>
                 <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Panier de commande">
                     <!-- Drawer Header -->
@@ -977,250 +1022,259 @@
                     </div>
                 </aside>
             `;
-            document.body.appendChild(drawerContainer);
-        }
+      document.body.appendChild(drawerContainer);
     }
+  }
 
-    /*===================================================================
+  /*===================================================================
       ATTACHEMENT DES ÉVÉNEMENTS
     ===================================================================*/
-    function setupEventListeners() {
-        const navCartBtn = document.getElementById('nav-cart-btn');
-        if (navCartBtn) navCartBtn.addEventListener('click', () => openDrawer(1));
+  function setupEventListeners() {
+    const navCartBtn = document.getElementById("nav-cart-btn");
+    if (navCartBtn) navCartBtn.addEventListener("click", () => openDrawer(1));
 
-        // Fermeture drawer
-        const closeBtn = document.getElementById('cart-close-btn');
-        const overlay = document.getElementById('cart-overlay');
-        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-        if (overlay) overlay.addEventListener('click', closeDrawer);
+    // Fermeture drawer
+    const closeBtn = document.getElementById("cart-close-btn");
+    const overlay = document.getElementById("cart-overlay");
+    if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+    if (overlay) overlay.addEventListener("click", closeDrawer);
 
-        // Touche Echap
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape') closeDrawer();
-        });
+    // Touche Echap
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDrawer();
+    });
 
-        // Navigation Stepper cliquable
-        const step1 = document.getElementById('step-indicator-1');
-        const step2 = document.getElementById('step-indicator-2');
-        const step3 = document.getElementById('step-indicator-3');
+    // Navigation Stepper cliquable
+    const step1 = document.getElementById("step-indicator-1");
+    const step2 = document.getElementById("step-indicator-2");
+    const step3 = document.getElementById("step-indicator-3");
 
-        if (step1) step1.addEventListener('click', () => goToStep(1));
-        if (step2) step2.addEventListener('click', () => {
-            if (state.items.length > 0) goToStep(2);
-        });
-        if (step3) step3.addEventListener('click', () => {
-            if (state.items.length > 0 && state.customer.fullName && state.customer.phone && state.customer.location) {
-                goToStep(3);
-            }
-        });
-
-        // Boutons navigation drawer footer
-        const btnToStep2 = document.getElementById('btn-to-step2');
-        if (btnToStep2) {
-            btnToStep2.addEventListener('click', () => {
-                if (state.items.length === 0) return;
-                goToStep(2);
-                const f1 = document.getElementById('cart-step1-footer');
-                const f2 = document.getElementById('cart-step2-footer');
-                const f3 = document.getElementById('cart-step3-footer');
-                if (f1) f1.style.display = 'none';
-                if (f2) f2.style.display = 'block';
-                if (f3) f3.style.display = 'none';
-            });
+    if (step1) step1.addEventListener("click", () => goToStep(1));
+    if (step2)
+      step2.addEventListener("click", () => {
+        if (state.items.length > 0) goToStep(2);
+      });
+    if (step3)
+      step3.addEventListener("click", () => {
+        if (
+          state.items.length > 0 &&
+          state.customer.fullName &&
+          state.customer.phone &&
+          state.customer.location
+        ) {
+          goToStep(3);
         }
+      });
 
-        const btnBackToStep1 = document.getElementById('btn-back-to-step1');
-        if (btnBackToStep1) {
-            btnBackToStep1.addEventListener('click', () => {
-                goToStep(1);
-                const f1 = document.getElementById('cart-step1-footer');
-                const f2 = document.getElementById('cart-step2-footer');
-                const f3 = document.getElementById('cart-step3-footer');
-                if (f1) f1.style.display = 'block';
-                if (f2) f2.style.display = 'none';
-                if (f3) f3.style.display = 'none';
-            });
-        }
-
-        const btnToStep3 = document.getElementById('btn-to-step3');
-        if (btnToStep3) {
-            btnToStep3.addEventListener('click', () => {
-                validateAndProceedToStep3();
-                if (state.currentStep === 3) {
-                    const f1 = document.getElementById('cart-step1-footer');
-                    const f2 = document.getElementById('cart-step2-footer');
-                    const f3 = document.getElementById('cart-step3-footer');
-                    if (f1) f1.style.display = 'none';
-                    if (f2) f2.style.display = 'none';
-                    if (f3) f3.style.display = 'block';
-                }
-            });
-        }
-
-        const btnBackToStep2 = document.getElementById('btn-back-to-step2');
-        if (btnBackToStep2) {
-            btnBackToStep2.addEventListener('click', () => {
-                goToStep(2);
-                const f1 = document.getElementById('cart-step1-footer');
-                const f2 = document.getElementById('cart-step2-footer');
-                const f3 = document.getElementById('cart-step3-footer');
-                if (f1) f1.style.display = 'none';
-                if (f2) f2.style.display = 'block';
-                if (f3) f3.style.display = 'none';
-            });
-        }
-
-        // Boutons de modification sur le récapitulatif
-        const recapEditCart = document.getElementById('recap-edit-cart-btn');
-        if (recapEditCart) {
-            recapEditCart.addEventListener('click', () => {
-                goToStep(1);
-                const f1 = document.getElementById('cart-step1-footer');
-                const f2 = document.getElementById('cart-step2-footer');
-                const f3 = document.getElementById('cart-step3-footer');
-                if (f1) f1.style.display = 'block';
-                if (f2) f2.style.display = 'none';
-                if (f3) f3.style.display = 'none';
-            });
-        }
-
-        const recapEditDelivery = document.getElementById('recap-edit-delivery-btn');
-        if (recapEditDelivery) {
-            recapEditDelivery.addEventListener('click', () => {
-                goToStep(2);
-                const f1 = document.getElementById('cart-step1-footer');
-                const f2 = document.getElementById('cart-step2-footer');
-                const f3 = document.getElementById('cart-step3-footer');
-                if (f1) f1.style.display = 'none';
-                if (f2) f2.style.display = 'block';
-                if (f3) f3.style.display = 'none';
-            });
-        }
-
-        // Bouton final WhatsApp
-        const btnSubmitWhatsApp = document.getElementById('btn-submit-whatsapp');
-        if (btnSubmitWhatsApp) {
-            btnSubmitWhatsApp.addEventListener('click', finalizeWhatsAppOrder);
-        }
-
-        // Bouton "Découvrir la carte" dans le panier vide
-        const browseBtn = document.getElementById('cart-browse-menu-btn');
-        if (browseBtn) {
-            browseBtn.addEventListener('click', () => {
-                closeDrawer();
-                const productsSec = document.getElementById('products');
-                if (productsSec) {
-                    productsSec.scrollIntoView({ behavior: 'smooth' });
-                }
-            });
-        }
-
-        // Écoute des créneaux
-        const slotRadios = document.querySelectorAll('input[name="delivery-slot"]');
-        slotRadios.forEach(radio => {
-            radio.addEventListener('change', e => {
-                if (e.target.checked) {
-                    state.deliverySlot = e.target.value;
-                    saveState();
-                }
-            });
-        });
-
-        // Délégation d'événements pour les articles du panier
-        const listEl = document.getElementById('cart-items-list');
-        if (listEl) {
-            listEl.addEventListener('click', e => {
-                const target = e.target.closest('button');
-                if (!target) return;
-
-                const id = target.dataset.id;
-                if (target.classList.contains('js-qty-plus')) {
-                    updateItemQty(id, 1);
-                } else if (target.classList.contains('js-qty-minus')) {
-                    updateItemQty(id, -1);
-                } else if (target.classList.contains('js-remove-item')) {
-                    removeItem(id);
-                }
-            });
-        }
-
-        // Suppléments : Checkboxes & Steppers
-        const chantillyCheck = document.getElementById('supp-chantilly-check');
-        const tapiocaCheck = document.getElementById('supp-tapioca-check');
-
-        if (chantillyCheck) {
-            chantillyCheck.addEventListener('change', e => {
-                toggleSupplement('chantilly', e.target.checked);
-            });
-        }
-
-        if (tapiocaCheck) {
-            tapiocaCheck.addEventListener('change', e => {
-                toggleSupplement('tapioca', e.target.checked);
-            });
-        }
-
-        document.querySelectorAll('.js-supp-plus').forEach(btn => {
-            btn.addEventListener('click', () => {
-                changeSupplementQty(btn.dataset.type, 1);
-            });
-        });
-
-        document.querySelectorAll('.js-supp-minus').forEach(btn => {
-            btn.addEventListener('click', () => {
-                changeSupplementQty(btn.dataset.type, -1);
-            });
-        });
-
-        // Boutons "Ajouter au panier" sur la page
-        bindAddToCartButtons();
+    // Boutons navigation drawer footer
+    const btnToStep2 = document.getElementById("btn-to-step2");
+    if (btnToStep2) {
+      btnToStep2.addEventListener("click", () => {
+        if (state.items.length === 0) return;
+        goToStep(2);
+        const f1 = document.getElementById("cart-step1-footer");
+        const f2 = document.getElementById("cart-step2-footer");
+        const f3 = document.getElementById("cart-step3-footer");
+        if (f1) f1.style.display = "none";
+        if (f2) f2.style.display = "block";
+        if (f3) f3.style.display = "none";
+      });
     }
 
-    function bindAddToCartButtons() {
-        document.querySelectorAll('.js-add-to-cart').forEach(button => {
-            button.addEventListener('click', e => {
-                e.preventDefault();
-                const product = {
-                    id: button.dataset.id,
-                    name: button.dataset.name,
-                    price: Number(button.dataset.price),
-                    img: button.dataset.img,
-                    category: button.dataset.category
-                };
-                addItem(product);
-            });
-        });
+    const btnBackToStep1 = document.getElementById("btn-back-to-step1");
+    if (btnBackToStep1) {
+      btnBackToStep1.addEventListener("click", () => {
+        goToStep(1);
+        const f1 = document.getElementById("cart-step1-footer");
+        const f2 = document.getElementById("cart-step2-footer");
+        const f3 = document.getElementById("cart-step3-footer");
+        if (f1) f1.style.display = "block";
+        if (f2) f2.style.display = "none";
+        if (f3) f3.style.display = "none";
+      });
     }
 
-    /*===================================================================
+    const btnToStep3 = document.getElementById("btn-to-step3");
+    if (btnToStep3) {
+      btnToStep3.addEventListener("click", () => {
+        validateAndProceedToStep3();
+        if (state.currentStep === 3) {
+          const f1 = document.getElementById("cart-step1-footer");
+          const f2 = document.getElementById("cart-step2-footer");
+          const f3 = document.getElementById("cart-step3-footer");
+          if (f1) f1.style.display = "none";
+          if (f2) f2.style.display = "none";
+          if (f3) f3.style.display = "block";
+        }
+      });
+    }
+
+    const btnBackToStep2 = document.getElementById("btn-back-to-step2");
+    if (btnBackToStep2) {
+      btnBackToStep2.addEventListener("click", () => {
+        goToStep(2);
+        const f1 = document.getElementById("cart-step1-footer");
+        const f2 = document.getElementById("cart-step2-footer");
+        const f3 = document.getElementById("cart-step3-footer");
+        if (f1) f1.style.display = "none";
+        if (f2) f2.style.display = "block";
+        if (f3) f3.style.display = "none";
+      });
+    }
+
+    // Boutons de modification sur le récapitulatif
+    const recapEditCart = document.getElementById("recap-edit-cart-btn");
+    if (recapEditCart) {
+      recapEditCart.addEventListener("click", () => {
+        goToStep(1);
+        const f1 = document.getElementById("cart-step1-footer");
+        const f2 = document.getElementById("cart-step2-footer");
+        const f3 = document.getElementById("cart-step3-footer");
+        if (f1) f1.style.display = "block";
+        if (f2) f2.style.display = "none";
+        if (f3) f3.style.display = "none";
+      });
+    }
+
+    const recapEditDelivery = document.getElementById(
+      "recap-edit-delivery-btn",
+    );
+    if (recapEditDelivery) {
+      recapEditDelivery.addEventListener("click", () => {
+        goToStep(2);
+        const f1 = document.getElementById("cart-step1-footer");
+        const f2 = document.getElementById("cart-step2-footer");
+        const f3 = document.getElementById("cart-step3-footer");
+        if (f1) f1.style.display = "none";
+        if (f2) f2.style.display = "block";
+        if (f3) f3.style.display = "none";
+      });
+    }
+
+    // Bouton final WhatsApp
+    const btnSubmitWhatsApp = document.getElementById("btn-submit-whatsapp");
+    if (btnSubmitWhatsApp) {
+      btnSubmitWhatsApp.addEventListener("click", finalizeWhatsAppOrder);
+    }
+
+    // Bouton "Découvrir la carte" dans le panier vide
+    const browseBtn = document.getElementById("cart-browse-menu-btn");
+    if (browseBtn) {
+      browseBtn.addEventListener("click", () => {
+        closeDrawer();
+        const productsSec = document.getElementById("products");
+        if (productsSec) {
+          productsSec.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
+    // Écoute des créneaux
+    const slotRadios = document.querySelectorAll('input[name="delivery-slot"]');
+    slotRadios.forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        if (e.target.checked) {
+          state.deliverySlot = e.target.value;
+          saveState();
+        }
+      });
+    });
+
+    // Délégation d'événements pour les articles du panier
+    const listEl = document.getElementById("cart-items-list");
+    if (listEl) {
+      listEl.addEventListener("click", (e) => {
+        const target = e.target.closest("button");
+        if (!target) return;
+
+        const id = target.dataset.id;
+        if (target.classList.contains("js-qty-plus")) {
+          updateItemQty(id, 1);
+        } else if (target.classList.contains("js-qty-minus")) {
+          updateItemQty(id, -1);
+        } else if (target.classList.contains("js-remove-item")) {
+          removeItem(id);
+        }
+      });
+    }
+
+    // Suppléments : Checkboxes & Steppers
+    const chantillyCheck = document.getElementById("supp-chantilly-check");
+    const tapiocaCheck = document.getElementById("supp-tapioca-check");
+
+    if (chantillyCheck) {
+      chantillyCheck.addEventListener("change", (e) => {
+        toggleSupplement("chantilly", e.target.checked);
+      });
+    }
+
+    if (tapiocaCheck) {
+      tapiocaCheck.addEventListener("change", (e) => {
+        toggleSupplement("tapioca", e.target.checked);
+      });
+    }
+
+    document.querySelectorAll(".js-supp-plus").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        changeSupplementQty(btn.dataset.type, 1);
+      });
+    });
+
+    document.querySelectorAll(".js-supp-minus").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        changeSupplementQty(btn.dataset.type, -1);
+      });
+    });
+
+    // Boutons "Ajouter au panier" sur la page
+    bindAddToCartButtons();
+  }
+
+  function bindAddToCartButtons() {
+    document.querySelectorAll(".js-add-to-cart").forEach((button) => {
+      button.addEventListener("click", (e) => {
+        e.preventDefault();
+        const product = {
+          id: button.dataset.id,
+          name: button.dataset.name,
+          price: Number(button.dataset.price),
+          img: button.dataset.img,
+          category: button.dataset.category,
+        };
+        addItem(product);
+      });
+    });
+  }
+
+  /*===================================================================
       INITIALISATION
     ===================================================================*/
-    function init() {
-        loadState();
-        injectCartElements();
-        setupEventListeners();
-        updateUI();
-    }
+  function init() {
+    loadState();
+    injectCartElements();
+    setupEventListeners();
+    updateUI();
+  }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 
-    // Exposer l'API du panier globalement
-    window.DaremaCart = {
-        addItem,
-        removeItem,
-        updateItemQty,
-        toggleSupplement,
-        changeSupplementQty,
-        openDrawer,
-        closeDrawer,
-        goToStep,
-        calculateDeliveryDate,
-        formatDeliveryDate,
-        generateWhatsAppMessage,
-        getState: () => ({ ...state })
-    };
+  // Exposer l'API du panier globalement
+  window.DaremaCart = {
+    addItem,
+    removeItem,
+    updateItemQty,
+    toggleSupplement,
+    changeSupplementQty,
+    openDrawer,
+    closeDrawer,
+    goToStep,
+    calculateDeliveryDate,
+    formatDeliveryDate,
+    generateWhatsAppMessage,
+    getState: () => ({ ...state }),
+  };
 })();
