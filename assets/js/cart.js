@@ -830,13 +830,7 @@
                         <!-- ================= ÉTAPE 2 : LIVRAISON & CRÉNEAU ================= -->
                         <div class="cart-view" id="cart-view-2">
                             <!-- Preorder info notice -->
-                            <div class="delivery-notice">
-                                <i class="ri-time-line delivery-notice__icon"></i>
-                                <p class="delivery-notice__text">
-                                    <strong>Système de précommande :</strong> Les commandes sont acceptées à toute heure. Après 19 h, elles sont prises en compte le lendemain, puis livrées du lundi au samedi.
-                                </p>
-                            </div>
-
+                         
                             <!-- Calculated delivery date -->
                             <div class="delivery-date-card">
                                 <span class="delivery-date-card__sub">
