@@ -278,7 +278,7 @@
   /*===================================================================
       GESTION DU DRAWER & DES ÉTAPES
     ===================================================================*/
-  function openDrawer(step = 1) {
+  function openDrawer(step = state.currentStep) {
     goToStep(step);
     const drawer = document.getElementById("cart-drawer");
     const overlay = document.getElementById("cart-overlay");
@@ -334,6 +334,13 @@
     if (view1) view1.classList.toggle("active", step === 1);
     if (view2) view2.classList.toggle("active", step === 2);
     if (view3) view3.classList.toggle("active", step === 3);
+
+    const footer1 = document.getElementById("cart-step1-footer");
+    const footer2 = document.getElementById("cart-step2-footer");
+    const footer3 = document.getElementById("cart-step3-footer");
+    if (footer1) footer1.style.display = step === 1 ? "block" : "none";
+    if (footer2) footer2.style.display = step === 2 ? "block" : "none";
+    if (footer3) footer3.style.display = step === 3 ? "block" : "none";
 
     // Scroll en haut du drawer
     const body = document.querySelector(".cart-body");
@@ -1025,7 +1032,7 @@
     ===================================================================*/
   function setupEventListeners() {
     const navCartBtn = document.getElementById("nav-cart-btn");
-    if (navCartBtn) navCartBtn.addEventListener("click", () => openDrawer(1));
+    if (navCartBtn) navCartBtn.addEventListener("click", () => openDrawer());
 
     // Fermeture drawer
     const closeBtn = document.getElementById("cart-close-btn");
@@ -1066,12 +1073,6 @@
       btnToStep2.addEventListener("click", () => {
         if (state.items.length === 0) return;
         goToStep(2);
-        const f1 = document.getElementById("cart-step1-footer");
-        const f2 = document.getElementById("cart-step2-footer");
-        const f3 = document.getElementById("cart-step3-footer");
-        if (f1) f1.style.display = "none";
-        if (f2) f2.style.display = "block";
-        if (f3) f3.style.display = "none";
       });
     }
 
@@ -1079,12 +1080,6 @@
     if (btnBackToStep1) {
       btnBackToStep1.addEventListener("click", () => {
         goToStep(1);
-        const f1 = document.getElementById("cart-step1-footer");
-        const f2 = document.getElementById("cart-step2-footer");
-        const f3 = document.getElementById("cart-step3-footer");
-        if (f1) f1.style.display = "block";
-        if (f2) f2.style.display = "none";
-        if (f3) f3.style.display = "none";
       });
     }
 
@@ -1092,14 +1087,6 @@
     if (btnToStep3) {
       btnToStep3.addEventListener("click", () => {
         validateAndProceedToStep3();
-        if (state.currentStep === 3) {
-          const f1 = document.getElementById("cart-step1-footer");
-          const f2 = document.getElementById("cart-step2-footer");
-          const f3 = document.getElementById("cart-step3-footer");
-          if (f1) f1.style.display = "none";
-          if (f2) f2.style.display = "none";
-          if (f3) f3.style.display = "block";
-        }
       });
     }
 
@@ -1107,12 +1094,6 @@
     if (btnBackToStep2) {
       btnBackToStep2.addEventListener("click", () => {
         goToStep(2);
-        const f1 = document.getElementById("cart-step1-footer");
-        const f2 = document.getElementById("cart-step2-footer");
-        const f3 = document.getElementById("cart-step3-footer");
-        if (f1) f1.style.display = "none";
-        if (f2) f2.style.display = "block";
-        if (f3) f3.style.display = "none";
       });
     }
 
@@ -1121,12 +1102,6 @@
     if (recapEditCart) {
       recapEditCart.addEventListener("click", () => {
         goToStep(1);
-        const f1 = document.getElementById("cart-step1-footer");
-        const f2 = document.getElementById("cart-step2-footer");
-        const f3 = document.getElementById("cart-step3-footer");
-        if (f1) f1.style.display = "block";
-        if (f2) f2.style.display = "none";
-        if (f3) f3.style.display = "none";
       });
     }
 
@@ -1136,12 +1111,6 @@
     if (recapEditDelivery) {
       recapEditDelivery.addEventListener("click", () => {
         goToStep(2);
-        const f1 = document.getElementById("cart-step1-footer");
-        const f2 = document.getElementById("cart-step2-footer");
-        const f3 = document.getElementById("cart-step3-footer");
-        if (f1) f1.style.display = "none";
-        if (f2) f2.style.display = "block";
-        if (f3) f3.style.display = "none";
       });
     }
 
