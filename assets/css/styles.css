@@ -834,8 +834,6 @@ input {
   gap: .65rem;
   margin: .85rem auto 0;
   padding: .8rem 1rem;
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--accent-color);
   border-radius: .75rem;
   background: var(--accent-color-light);
   color: var(--text-color);
