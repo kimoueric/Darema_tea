@@ -876,6 +876,10 @@ input {
   transition: transform .35s ease, box-shadow .35s ease;
 }
 
+.products__card--new {
+  position: relative;
+}
+
 .products__card:hover {
   transform: translateY(-8px);
   box-shadow: var(--shadow-hover);
@@ -889,6 +893,22 @@ input {
   justify-content: center;
   margin-bottom: 1rem;
   position: relative;
+}
+
+.products__new-badge {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 1;
+  padding: .35rem .7rem;
+  border-radius: 2rem;
+  background-color: #d93025;
+  color: var(--white-color);
+  font-size: .72rem;
+  font-weight: var(--font-bold);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 10px rgba(33, 72, 47, .18);
 }
 
 .products__img-box::before {
