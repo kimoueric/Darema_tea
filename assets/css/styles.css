@@ -1225,6 +1225,18 @@ input {
   color: var(--text-color-light);
 }
 
+.footer__credit {
+  margin-top: .5rem;
+}
+
+.footer__credit a {
+  color: var(--first-color);
+  font-weight: var(--font-semi-bold);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-color);
+  text-underline-offset: .2em;
+}
+
 /*=============== SCROLL UP ===============*/
 .scrollup {
   position: fixed;
