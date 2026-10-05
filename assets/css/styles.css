@@ -828,29 +828,6 @@ input {
   margin-inline: auto;
 }
 
-.order-hours {
-  display: inline-flex;
-  justify-content: center;
-  max-width: 100%;
-  box-sizing: border-box;
-  margin-top: .75rem;
-  text-align: center;
-  padding: .65rem 1rem;
-  border: 1px solid rgba(33, 72, 47, .16);
-  border-radius: 999px;
-  background: rgba(33, 72, 47, .06);
-  color: var(--first-color);
-  font-size: .9rem;
-  font-weight: var(--font-semi-bold);
-  line-height: 1.4;
-}
-
-.order-hours.is-closed {
-  border-color: rgba(166, 91, 60, .2);
-  background: rgba(166, 91, 60, .08);
-  color: var(--accent-color-dark);
-}
-
 .products__container {
   padding-top: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -961,12 +938,6 @@ input {
 .products__order-btn:hover {
   background-color: #1eb956;
   transform: scale(1.04);
-}
-
-.products__order-btn:disabled {
-  opacity: .55;
-  cursor: not-allowed;
-  transform: none;
 }
 
 /*=============== CONTACT & LIVRAISON ===============*/

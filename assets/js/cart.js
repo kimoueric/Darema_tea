@@ -13,8 +13,6 @@
         tapioca: 500
     };
     const ORDER_TIME_ZONE = 'Africa/Abidjan';
-    const ORDER_OPEN_HOUR = 13;
-    const ORDER_CLOSE_HOUR = 19;
     const ORDER_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
         timeZone: ORDER_TIME_ZONE,
         year: 'numeric',
@@ -83,31 +81,36 @@
 
     /*===================================================================
       4. RÈGLES MÉTIER : CALCUL AUTOMATIQUE DE LA DATE DE LIVRAISON
-      - Lundi au vendredi -> livraison le lendemain
-      - Samedi -> livraison lundi (dimanche non travaillé)
-      - Dimanche -> livraison lundi
+      - Avant 19 h -> prise en compte le jour même
+      - À partir de 19 h -> prise en compte le lendemain
+      - Livraison le lendemain de la prise en compte, sauf le dimanche
     ===================================================================*/
     function calculateDeliveryDate(orderDate = new Date()) {
-        const d = new Date(orderDate);
-        const day = d.getDay(); // 0: Dimanche, 1: Lundi, ..., 6: Samedi
-        
+        const parts = Object.fromEntries(
+            ORDER_TIME_FORMATTER.formatToParts(orderDate)
+                .filter(part => part.type !== 'literal')
+                .map(part => [part.type, Number(part.value)])
+        );
+        const d = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12));
+
+        if (parts.hour >= 19) {
+            d.setUTCDate(d.getUTCDate() + 1);
+        }
+
+        const day = d.getUTCDay(); // 0: Dimanche, 1: Lundi, ..., 6: Samedi
         let daysToAdd = 1;
         if (day === 6) {
-            // Samedi -> Livraison lundi (+2 jours)
+            // Samedi -> livraison lundi (dimanche non travaillé).
             daysToAdd = 2;
-        } else {
-            // Dimanche -> Lundi (+1 jour)
-            // Lundi -> Mardi (+1 jour)
-            // Mardi -> Mercredi (+1 jour)
-            // Mercredi -> Jeudi (+1 jour)
-            // Jeudi -> Vendredi (+1 jour)
-            // Vendredi -> Samedi (+1 jour)
+        }
+
+        if (day === 0) {
+            // Dimanche -> livraison lundi.
             daysToAdd = 1;
         }
 
-        const deliveryDate = new Date(d);
-        deliveryDate.setDate(deliveryDate.getDate() + daysToAdd);
-        return deliveryDate;
+        d.setUTCDate(d.getUTCDate() + daysToAdd);
+        return d;
     }
 
     function formatDeliveryDate(date) {
@@ -115,7 +118,8 @@
             weekday: 'long',
             day: 'numeric',
             month: 'long',
-            year: 'numeric'
+            year: 'numeric',
+            timeZone: ORDER_TIME_ZONE
         });
         return formatted.charAt(0).toUpperCase() + formatted.slice(1);
     }
@@ -139,66 +143,6 @@
 
     function calculateTotal(items, supplements, deliveryFee = 0) {
         return calculateSubtotal(items) + calculateSupplementsTotal(supplements) + deliveryFee;
-    }
-
-    function getOrderSchedule(now = new Date()) {
-        const parts = Object.fromEntries(
-            ORDER_TIME_FORMATTER.formatToParts(now)
-                .filter(part => part.type !== 'literal')
-                .map(part => [part.type, Number(part.value)])
-        );
-        const localNow = Date.UTC(
-            parts.year,
-            parts.month - 1,
-            parts.day,
-            parts.hour,
-            parts.minute,
-            parts.second
-        );
-        const secondsToday = parts.hour * 3600 + parts.minute * 60 + parts.second;
-        const isOpen = secondsToday >= ORDER_OPEN_HOUR * 3600
-            && secondsToday < ORDER_CLOSE_HOUR * 3600;
-        const boundaryHour = isOpen ? ORDER_CLOSE_HOUR : ORDER_OPEN_HOUR;
-        const boundaryDate = new Date(localNow);
-
-        if (!isOpen && secondsToday >= ORDER_CLOSE_HOUR * 3600) {
-            boundaryDate.setUTCDate(boundaryDate.getUTCDate() + 1);
-        }
-
-        boundaryDate.setUTCHours(boundaryHour, 0, 0, 0);
-
-        return {
-            isOpen,
-            secondsRemaining: Math.max(0, Math.floor((boundaryDate.getTime() - localNow) / 1000))
-        };
-    }
-
-    function formatCountdown(totalSeconds) {
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-        return [hours, minutes, seconds]
-            .map(value => String(value).padStart(2, '0'))
-            .join(':');
-    }
-
-    function updateOrderHours() {
-        const schedule = getOrderSchedule();
-        const status = document.getElementById('order-hours');
-        const addButtons = document.querySelectorAll('.js-add-to-cart');
-
-        addButtons.forEach(button => {
-            button.disabled = !schedule.isOpen;
-            button.setAttribute('aria-disabled', String(!schedule.isOpen));
-        });
-
-        if (status) {
-            status.classList.toggle('is-open', schedule.isOpen);
-            status.classList.toggle('is-closed', !schedule.isOpen);
-            status.textContent = schedule.isOpen
-                ? `Commandes ouvertes · fermeture dans ${formatCountdown(schedule.secondsRemaining)} (jusqu’à 19 h)`
-                : `Commandes fermées · réouverture dans ${formatCountdown(schedule.secondsRemaining)} (à 13 h)`;
-        }
     }
 
     function getTotalItemCount() {
@@ -257,12 +201,6 @@
       ACTIONS SUR LE PANIER
     ===================================================================*/
     function addItem(product) {
-        if (!getOrderSchedule().isOpen) {
-            updateOrderHours();
-            showToast('Les commandes sont ouvertes de 13 h à 19 h.');
-            return;
-        }
-
         const existingIndex = state.items.findIndex(item => item.id === product.id);
         if (existingIndex > -1) {
             state.items[existingIndex].quantity += 1;
@@ -662,12 +600,6 @@
       FINALISATION ET ENVOI WHATSAPP
     ===================================================================*/
     function finalizeWhatsAppOrder() {
-        if (!getOrderSchedule().isOpen) {
-            updateOrderHours();
-            showToast('Les commandes sont fermées. Revenez à partir de 13 h.');
-            return;
-        }
-
         const nextDeliveryDate = calculateDeliveryDate();
         const formattedDate = formatDeliveryDate(nextDeliveryDate);
         const total = calculateTotal(state.items, state.supplements);
@@ -856,7 +788,7 @@
                             <div class="delivery-notice">
                                 <i class="ri-time-line delivery-notice__icon"></i>
                                 <p class="delivery-notice__text">
-                                    <strong>Système de précommande :</strong> Nos thés et perles de tapioca sont cuisinés chaque matin. Toute commande est livrée le lendemain (du lundi au samedi).
+                                    <strong>Système de précommande :</strong> Les commandes sont acceptées à toute heure. Après 19 h, elles sont prises en compte le lendemain, puis livrées du lundi au samedi.
                                 </p>
                             </div>
 
@@ -1268,8 +1200,6 @@
         injectCartElements();
         setupEventListeners();
         updateUI();
-        updateOrderHours();
-        window.setInterval(updateOrderHours, 1000);
     }
 
     if (document.readyState === 'loading') {
@@ -1291,7 +1221,6 @@
         calculateDeliveryDate,
         formatDeliveryDate,
         generateWhatsAppMessage,
-        getOrderSchedule,
         getState: () => ({ ...state })
     };
 })();
