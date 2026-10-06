@@ -367,7 +367,7 @@ input {
 
 /*=============== HOME ===============*/
 .home {
-  background-color: #f7f7f8;
+  background-color: var(--white-color);
 }
 
 .home__container {
@@ -462,15 +462,6 @@ input {
   z-index: 2;
   filter: none;
   border-radius: 2rem;
-}
-
-.home__hero-video {
-  aspect-ratio: 1176 / 1760;
-  object-fit: cover;
-  overflow: hidden;
-  box-shadow: none;
-  filter: none;
-  display: block;
 }
 
 /* Floating aesthetic leaves */

@@ -88,21 +88,3 @@ if (typeof ScrollReveal !== 'undefined') {
     sr.reveal('.home__images', {delay: 150, origin: 'bottom'})
     sr.reveal('.about__img-box, .recipe__media, .contact__media', {delay: 150, origin: 'bottom'})
 }
-
-/*=============== HERO VIDEO (0:01 -> 0:03) ===============*/
-const heroVideo = document.getElementById('hero-video')
-
-if (heroVideo) {
-    const desktopHero = window.matchMedia('(min-width: 1150px)')
-
-    const syncHeroVideo = () => {
-        if (desktopHero.matches) {
-            heroVideo.play().catch(() => {})
-        } else {
-            heroVideo.pause()
-        }
-    }
-
-    desktopHero.addEventListener('change', syncHeroVideo)
-    syncHeroVideo()
-}
