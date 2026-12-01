@@ -188,14 +188,13 @@
             </article>
 
             <!-- Product 4 -->
-            <article class="products__card products__card--new">
+            <article class="products__card">
                <img loading="lazy" decoding="async" src="assets/img/passion.png"
                   alt="Fruit de la passion" class="products__ingredient-img">
                <div class="products__img-box">
                   <img loading="lazy" decoding="async" src="assets/img/drink-passion-1.png" alt="Bubble Tea Passion"
                      class="products__img">
                </div>
-               <span class="products__new-badge">Nouveau</span>
                <span class="products__category">Bubble Tea</span>
                <h3 class="products__name">Bubble Tea Passion</h3>
                <p class="products__desc">Thé fruité exotique au fruit de la passion & perles savoureuses.</p>
@@ -214,14 +213,13 @@
             </article>
 
             <!-- Product 5 -->
-            <article class="products__card products__card--new">
+            <article class="products__card">
                <img loading="lazy" decoding="async" src="assets/img/biscoff.png"
                   alt="Biscuits Biscoff" class="products__ingredient-img">
                <div class="products__img-box">
                   <img loading="lazy" decoding="async" src="assets/img/drink-biscoff-tea.png" alt="Bubble Tea Biscoff"
                      class="products__img">
                </div>
-               <span class="products__new-badge">Nouveau</span>
                <span class="products__category">Bubble Tea</span>
                <h3 class="products__name">Bubble Tea Biscoff</h3>
                <p class="products__desc">Thé au lait onctueux, saveur spéculoos Biscoff & perles de tapioca.</p>
@@ -233,6 +231,32 @@
                      data-name="Bubble Tea Biscoff"
                      data-price="3000"
                      data-img="assets/img/drink-biscoff-tea.png"
+                     data-category="Bubble Tea">
+                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
+                  </button>
+               </div>
+            </article>
+
+            <!-- Product 6 -->
+            <article class="products__card products__card--new">
+               <img loading="lazy" decoding="async" src="cafe-grain.png"
+                  alt="Grains de café" class="products__ingredient-img">
+               <div class="products__img-box">
+                  <img loading="lazy" decoding="async" src="Cocoa-Foam_Boba_Tea.png" alt="Boba Cappuccino au café avec perles de tapioca"
+                     class="products__img">
+               </div>
+               <span class="products__new-badge">Nouveau</span>
+               <span class="products__category">Bubble Tea</span>
+               <h3 class="products__name">Boba Cappuccino</h3>
+               <p class="products__desc">Mousse de café, lait onctueux & perles de tapioca.</p>
+
+               <div class="products__bottom">
+                  <span class="products__price">2 000 F CFA</span>
+                  <button type="button" class="products__order-btn js-add-to-cart"
+                     data-id="boba-cappuccino"
+                     data-name="Boba Cappuccino"
+                     data-price="2000"
+                     data-img="Cocoa-Foam_Boba_Tea.png"
                      data-category="Bubble Tea">
                      <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
                   </button>
@@ -291,6 +315,16 @@
 
                <div class="recipe__item">
                   <div class="recipe__icon-box">
+                     <img loading="lazy" decoding="async" src="cafe-grain.png" alt="Grains de café">
+                  </div>
+                  <div>
+                     <h3 class="recipe__name">Café & Mousse</h3>
+                     <p class="recipe__description">Une mousse de café onctueuse pour notre Boba Cappuccino.</p>
+                  </div>
+               </div>
+
+               <div class="recipe__item">
+                  <div class="recipe__icon-box">
                      <img loading="lazy" decoding="async" src="assets/img/oreo.png" alt="Oreo">
                   </div>
                   <div>
@@ -322,7 +356,7 @@
                </div>
             </div>
 
-            <div class="recipe__media recipe__bottles" aria-label="Nos cinq boissons">
+            <div class="recipe__media recipe__bottles" aria-label="Nos six boissons">
                <figure class="recipe__bottle">
                   <img loading="lazy" decoding="async" src="assets/img/drink-boba-tea.png"
                      alt="Boba Tea Signature" class="recipe__bottle-img">
@@ -347,6 +381,11 @@
                   <img loading="lazy" decoding="async" src="assets/img/drink-biscoff-tea.png"
                      alt="Bubble Tea Biscoff" class="recipe__bottle-img">
                   <figcaption>Bubble Tea Biscoff</figcaption>
+               </figure>
+               <figure class="recipe__bottle">
+                  <img loading="lazy" decoding="async" src="Cocoa-Foam_Boba_Tea.png"
+                     alt="Boba Cappuccino" class="recipe__bottle-img">
+                  <figcaption>Boba Cappuccino</figcaption>
                </figure>
             </div>
          </div>
