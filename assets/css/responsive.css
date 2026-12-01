@@ -203,19 +203,14 @@ html {
   width: 100%;
   max-width: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 1rem .75rem;
 }
 
 .recipe__bottle {
   min-width: 0;
-  grid-column: span 2;
   text-align: center;
-}
-
-.recipe__bottle:nth-child(5) {
-  grid-column: 2 / span 2;
 }
 
 .recipe__bottle-img {
@@ -247,6 +242,10 @@ html {
 @media screen and (min-width: 1150px) {
   .recipe__bottles {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .recipe__bottle {
+    grid-column: span 2;
   }
 
   .recipe__bottle:nth-child(4) {
