@@ -1,511 +1,287 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-
-   <!--=============== FAVICON ===============-->
-   <link rel="shortcut icon" href="assets/img/favicon-darema.png" type="image/png">
-
-   <!--=============== REMIXICONS ===============-->
-   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.5.0/remixicon.css">
-
-   <!--=============== SWIPER CSS ===============-->
-   <link rel="stylesheet" href="assets/css/swiper-bundle.min.css">
-
-   <!--=============== CSS ===============-->
-   <link rel="stylesheet" href="assets/css/styles.css">
-
-   <!--=============== CSS RESPONSIVE (après styles.css) ===============-->
-   <link rel="stylesheet" href="assets/css/responsive.css">
-
-   <!--=============== CSS PANIER & PRÉCOMMANDE ===============-->
-   <link rel="stylesheet" href="assets/css/cart.css">
-
-   <title>DAREMA TEA | Bubble Tea, Milkshake & Boissons Gourmandes à Yamoussoukro</title>
-   <meta name="description"
-      content="DAREMA TEA à Yamoussoukro : Le goût du bonheur dans chaque gorgée ♡. Boba tea, Roi du cacao, Milkshake Oreo. Ingrédients de qualité et livraison chez toi !">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#c8101e">
+  <meta name="description" content="Découvrez les donuts et bubble teas DAREMA TEA à Yamoussoukro et préparez votre commande en ligne.">
+  <link rel="shortcut icon" href="assets/img/favicon-darema.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.5.0/remixicon.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Yellowtail&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/cart.css">
+  <link rel="stylesheet" href="assets/css/christmas.css">
+  <title>DAREMA TEA — Donuts &amp; Bubble Tea à Yamoussoukro</title>
 </head>
 
 <body>
-   <!--==================== HEADER ====================-->
-   <header class="header" id="header">
-      <nav class="nav container">
-         <a href="#" class="nav__logo">
-            <img src="assets/img/logo-darema.png" alt="DAREMA TEA Logo" class="nav__logo-img">
-         </a>
+  <header class="header" id="header">
+    <nav class="seasonal-nav container" aria-label="Navigation principale">
+      <a class="nav__logo" href="#home" aria-label="DAREMA TEA, accueil">
+        <img class="nav__logo-img" src="assets/img/logo-darema.png" alt="Logo DAREMA TEA">
+      </a>
 
-         <div class="nav__menu" id="nav-menu">
-            <ul class="nav__list">
-               <li>
-                  <a href="#home" class="nav__link active-link">Accueil</a>
-               </li>
+      <div class="nav__menu" id="nav-menu">
+        <ul class="nav__list">
+          <li><a class="nav__link active-link" href="#home">Accueil</a></li>
+          <li><a class="nav__link" href="#donuts">Donuts</a></li>
+          <li><a class="nav__link" href="#bubble-tea">Bubble Tea</a></li>
+          <li><a class="nav__link" href="#recipe">Ingrédients</a></li>
+          <li><a class="nav__link" href="#contact">Contact</a></li>
+        </ul>
+        <button class="nav__close" id="nav-close" type="button" aria-label="Fermer le menu">
+          <i class="ri-close-large-line" aria-hidden="true"></i>
+        </button>
+      </div>
+      <button class="nav__scrim" id="nav-scrim" type="button" aria-label="Fermer le menu" aria-hidden="true" tabindex="-1"></button>
 
-               <li>
-                  <a href="#products" class="nav__link">Menu & Tarifs</a>
-               </li>
+      <div class="nav__buttons">
+        <button class="nav__cart-btn" id="nav-cart-btn" type="button" aria-label="Voir mon panier">
+          <i class="ri-shopping-bag-3-line" aria-hidden="true"></i>
+          <span class="nav__cart-badge" id="nav-cart-badge" style="display: none;">0</span>
+        </button>
+        <a class="nav__cta" href="https://wa.me/2250768081110?text=Bonjour%2C%20je%20souhaite%20passer%20une%20commande." target="_blank" rel="noopener noreferrer">
+          <i class="ri-whatsapp-line" aria-hidden="true"></i>
+          <span>Commander sur WhatsApp</span>
+        </a>
+        <button class="nav__toggle" id="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav-menu">
+          <i class="ri-menu-3-line" aria-hidden="true"></i>
+        </button>
+      </div>
+    </nav>
+  </header>
 
-               <li>
-                  <a href="#recipe" class="nav__link">Ingrédients</a>
-               </li>
-
-               <li>
-                  <a href="#contact" class="nav__link">Livraison</a>
-               </li>
-            </ul>
-
-            <div class="nav__close" id="nav-close">
-               <i class="ri-close-large-line"></i>
-            </div>
-         </div>
-
-         <div class="nav__buttons">
-            <button type="button" class="nav__cart-btn" id="nav-cart-btn" aria-label="Voir mon panier">
-               <i class="ri-shopping-bag-3-line"></i>
-               <span class="nav__cart-badge" id="nav-cart-badge" style="display: none;">0</span>
-            </button>
-
-            <div class="nav__toggle" id="nav-toggle">
-               <i class="ri-menu-3-line"></i>
-            </div>
-         </div>
-      </nav>
-   </header>
-
-   <!--==================== MAIN ====================-->
-   <main class="main">
-      <!--==================== HOME ====================-->
-      <section class="home section" id="home">
-         <div class="home__container container grid">
-            <div class="home__data">
-               <span class="home__tagline">Le goût du bonheur dans chaque gorgée ♡</span>
-               <span class="home__badge">Bubble Tea • Milkshake • Boissons Gourmandes</span>
-               <h1 class="home__title">Fraîcheur, Gourmandise & <br>Plaisir à Yamoussoukro</h1>
-               <p class="home__description">
-                  Plongez dans l'univers <strong>DAREMA TEA</strong> : des recettes artisanales fraîches, des thés
-                  savamment infusés, des perles de tapioca moelleuses cuisinées chaque matin et des toppings généreux
-                  livrés directement chez toi.
-               </p>
-
-               <div class="home__actions">
-                  <a href="#products" class="button button--outline">Découvrir le Menu</a>
-               </div>
-
-            </div>
-
-            <div class="home__images">
-               <img src="assets/img/hero.jpeg" alt="Bubble Tea Passion DAREMA TEA en préparation"
-                  class="home__hero-img" fetchpriority="high">
-            </div>
-         </div>
-      </section>
-
-
-
-      <!--==================== PRODUCTS ====================-->
-      <section class="products section" id="products">
-         <div class="products__header">
-            <span class="section__tag">Faites Votre Choix</span>
-            <h2 class="section__title">La Carte Des Délices DAREMA</h2>
-
-         </div>
-
-         <div class="products__container container grid">
-            <!-- Product 1 -->
-            <article class="products__card">
-               <img loading="lazy" decoding="async" src="assets/img/perles.jpg"
-                  alt="Perles de tapioca" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-boba-tea.png" alt="Boba Tea Signature"
-                     class="products__img">
-               </div>
-               <span class="products__category">Bubble Tea</span>
-               <h3 class="products__name">Boba Tea Signature</h3>
-               <p class="products__desc">Thé au lait crémeux, tapioca fondant & chantilly caramel.</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">2 500 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="boba-signature"
-                     data-name="Boba Tea Signature"
-                     data-price="2500"
-                     data-img="assets/img/drink-boba-tea.png"
-                     data-category="Bubble Tea">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-            <!-- Product 2 -->
-            <article class="products__card">
-               <img loading="lazy" decoding="async" src="assets/img/cacao.png"
-                  alt="Cacao" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-roi-cacao.png" alt="Roi du Cacao"
-                     class="products__img">
-               </div>
-               <span class="products__category">Boisson Gourmande</span>
-               <h3 class="products__name">Roi du Cacao</h3>
-               <p class="products__desc">Chocolat intense, boba savoureux & coulis (+500 F chantilly).</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">3 000 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="roi-cacao"
-                     data-name="Roi du Cacao"
-                     data-price="3000"
-                     data-img="assets/img/drink-roi-cacao.png"
-                     data-category="Boisson Gourmande">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-            <!-- Product 3 -->
-            <article class="products__card">
-               <img loading="lazy" decoding="async" src="assets/img/oreo.png"
-                  alt="Biscuits Oreo" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-milkshake-oreo.png" alt="Milkshake Oreo"
-                     class="products__img">
-               </div>
-               <span class="products__category">Milkshake</span>
-               <h3 class="products__name">Milkshake Oreo</h3>
-               <p class="products__desc">Gourmandise ultime, éclats d'Oreo & biscuit croquant.</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">3 000 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="milkshake-oreo"
-                     data-name="Milkshake Oreo"
-                     data-price="3000"
-                     data-img="assets/img/drink-milkshake-oreo.png"
-                     data-category="Milkshake">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-            <!-- Product 4 -->
-            <article class="products__card">
-               <img loading="lazy" decoding="async" src="assets/img/passion.png"
-                  alt="Fruit de la passion" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-passion-1.png" alt="Bubble Tea Passion"
-                     class="products__img">
-               </div>
-               <span class="products__category">Bubble Tea</span>
-               <h3 class="products__name">Bubble Tea Passion</h3>
-               <p class="products__desc">Thé fruité exotique au fruit de la passion & perles savoureuses.</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">3 000 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="passion"
-                     data-name="Bubble Tea Passion"
-                     data-price="3000"
-                     data-img="assets/img/drink-passion-1.png"
-                     data-category="Bubble Tea">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-            <!-- Product 5 -->
-            <article class="products__card">
-               <img loading="lazy" decoding="async" src="assets/img/biscoff.png"
-                  alt="Biscuits Biscoff" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-biscoff-tea.png" alt="Bubble Tea Biscoff"
-                     class="products__img">
-               </div>
-               <span class="products__category">Bubble Tea</span>
-               <h3 class="products__name">Bubble Tea Biscoff</h3>
-               <p class="products__desc">Thé au lait onctueux, saveur spéculoos Biscoff & perles de tapioca.</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">3 000 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="biscoff"
-                     data-name="Bubble Tea Biscoff"
-                     data-price="3000"
-                     data-img="assets/img/drink-biscoff-tea.png"
-                     data-category="Bubble Tea">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-            <!-- Product 6 -->
-            <article class="products__card products__card--new">
-               <img loading="lazy" decoding="async" src="cafe-grain.png"
-                  alt="Grains de café" class="products__ingredient-img">
-               <div class="products__img-box">
-                  <img loading="lazy" decoding="async" src="Cocoa-Foam_Boba_Tea.png" alt="Boba Cappuccino au café avec perles de tapioca"
-                     class="products__img">
-               </div>
-               <span class="products__new-badge">Nouveau</span>
-               <span class="products__category">Bubble Tea</span>
-               <h3 class="products__name">Boba Cappuccino</h3>
-               <p class="products__desc">Mousse de café, lait onctueux & perles de tapioca.</p>
-
-               <div class="products__bottom">
-                  <span class="products__price">2 500 F CFA</span>
-                  <button type="button" class="products__order-btn js-add-to-cart"
-                     data-id="boba-cappuccino"
-                     data-name="Boba Cappuccino"
-                     data-price="2500"
-                     data-img="Cocoa-Foam_Boba_Tea.png"
-                     data-category="Bubble Tea">
-                     <i class="ri-shopping-bag-3-line"></i> Ajouter au panier
-                  </button>
-               </div>
-            </article>
-
-         </div>
-      </section>
-
-
-
-
-      <!--==================== RECIPE ====================-->
-      <section class="recipe section" id="recipe">
-         <div class="recipe__header">
-            <span class="section__tag">La Recette du Bonheur</span>
-            <h2 class="section__title">Des Ingrédients Nobles <br>& Sélectionnés Avec Soin</h2>
-         </div>
-
-         <div class="recipe__container container grid">
-            <div class="recipe__list">
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-
-                     <img src="assets/img/perles.jpg" alt="perles">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Perles de Tapioca Fraîches</h3>
-                     <p class="recipe__description">Cuisinées chaque matin pour une texture rebondie, tendre et
-                        caramélisée inimitable.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img src="assets/img/creme.png" alt="creme">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Crème Fouettée & Coulis</h3>
-                     <p class="recipe__description">Une chantilly aérienne maison rehaussée de coulis caramel ou
-                        chocolat savoureux.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img loading="lazy" decoding="async" src="assets/img/cacao.png" alt="Cacao">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Cacao Pur Intense</h3>
-                     <p class="recipe__description">Poudre de cacao riche et parfumée pour les véritables passionnés de
-                        chocolat.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img loading="lazy" decoding="async" src="cafe-grain.png" alt="Grains de café">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Café & Mousse</h3>
-                     <p class="recipe__description">Une mousse de café onctueuse pour notre Boba Cappuccino.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img loading="lazy" decoding="async" src="assets/img/oreo.png" alt="Oreo">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Biscuits Oreo Croquants</h3>
-                     <p class="recipe__description">Des éclats croustillants et une touche biscuitée généreuse pour un
-                        plaisir régressif.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img loading="lazy" decoding="async" src="assets/img/passion.png" alt="Fruit de la passion">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Fruit de la Passion</h3>
-                     <p class="recipe__description">Une saveur exotique et acidulée qui apporte une touche fruitée à
-                        notre Bubble Tea Passion.</p>
-                  </div>
-               </div>
-
-               <div class="recipe__item">
-                  <div class="recipe__icon-box">
-                     <img loading="lazy" decoding="async" src="assets/img/biscoff.png" alt="Biscuits Biscoff">
-                  </div>
-                  <div>
-                     <h3 class="recipe__name">Biscuits Biscoff</h3>
-                     <p class="recipe__description">Une délicieuse saveur de spéculoos qui parfume notre Bubble Tea Biscoff.</p>
-                  </div>
-               </div>
-            </div>
-
-            <div class="recipe__media recipe__bottles" aria-label="Nos six boissons">
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-boba-tea.png"
-                     alt="Boba Tea Signature" class="recipe__bottle-img">
-                  <figcaption>Boba Tea Signature</figcaption>
-               </figure>
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-roi-cacao.png"
-                     alt="Roi du Cacao" class="recipe__bottle-img">
-                  <figcaption>Roi du Cacao</figcaption>
-               </figure>
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-milkshake-oreo.png"
-                     alt="Milkshake Oreo" class="recipe__bottle-img">
-                  <figcaption>Milkshake Oreo</figcaption>
-               </figure>
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-passion-1.png"
-                     alt="Bubble Tea Passion" class="recipe__bottle-img">
-                  <figcaption>Bubble Tea Passion</figcaption>
-               </figure>
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="assets/img/drink-biscoff-tea.png"
-                     alt="Bubble Tea Biscoff" class="recipe__bottle-img">
-                  <figcaption>Bubble Tea Biscoff</figcaption>
-               </figure>
-               <figure class="recipe__bottle">
-                  <img loading="lazy" decoding="async" src="Cocoa-Foam_Boba_Tea.png"
-                     alt="Boba Cappuccino" class="recipe__bottle-img">
-                  <figcaption>Boba Cappuccino</figcaption>
-               </figure>
-            </div>
-         </div>
-      </section>
-
-
-      <!--==================== CONTACT ====================-->
-      <section class="contact section" id="contact">
-         <div class="contact__container container grid">
-            <div class="contact__data">
-               <span class="section__tag section__tag--white">Yamoussoukro ♡</span>
-               <h2 class="section__title section__title--white">On Vient Jusque <br>Chez Toi !</h2>
-
-               <div class="contact__grid">
-                  <div class="contact__card">
-                     <div class="contact__card-icon">
-                        <i class="ri-phone-fill"></i>
-                     </div>
-                     <div>
-                        <h4>Commande Directe</h4>
-                        <a href="tel:+2250787501312">07 87 50 13 12</a>
-                     </div>
-                  </div>
-
-                  <div class="contact__card">
-                     <div class="contact__card-icon">
-                        <i class="ri-e-bike-2-fill"></i>
-                     </div>
-                     <div>
-                        <h4>Zone de Livraison</h4>
-                        <p>Partout à Yamoussoukro (domicile, bureau, campus)</p>
-                     </div>
-                  </div>
-
-                  <div class="contact__card">
-                     <div class="contact__card-icon contact__card-icon--social">
-                        <i class="ri-share-fill"></i>
-                     </div>
-                     <div>
-                        <h4>Suivez-nous</h4>
-                        <div class="contact__social-links">
-                           <a href="https://wa.me/2250787501312" target="_blank" class="contact__social-link"
-                              title="WhatsApp"><i class="ri-whatsapp-fill"></i></a>
-                           <a href="https://www.tiktok.com/@roxaneakredjoro" target="_blank"
-                              class="contact__social-link" title="TikTok"><i class="ri-tiktok-fill"></i></a>
-
-                           <span style="font-size: 0.85rem; opacity: 0.85; margin-left: 0.5rem;">@DAREMA_HOUSE</span>
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            </div>
-
-            <div class="contact__media">
-               <img loading="lazy" decoding="async" src="assets/img/darema-table-clean.jpg"
-                  alt="DAREMA TEA Yamoussoukro" class="contact__media-img">
-            </div>
-         </div>
-      </section>
-   </main>
-
-   <!--==================== FOOTER ====================-->
-   <footer class="footer">
-      <div class="footer__container container grid">
-         <div class="footer__brand">
-            <a href="#" class="footer__logo">
-               <img loading="lazy" decoding="async" src="assets/img/logo-darema.png" alt="DAREMA TEA Logo"
-                  class="footer__logo-img">
+  <main>
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <img class="hero__gift" src="assets/img/christmas/cropped/cadeau-haut.png" alt="" aria-hidden="true">
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <h1 class="hero__title" id="hero-title">
+            <span>Joyeux</span>
+            <span class="hero__noel">Noël<img class="hero__tree" src="assets/img/christmas/cropped/sapin-noel.png" alt="" aria-hidden="true"></span>
+          </h1>
+          <div class="hero__underline" aria-hidden="true"></div>
+          <p class="hero__slogan">Vous servir, notre bonheur !  <i class="ri-heart-line" aria-hidden="true"></i></p>
+          <div class="hero__actions">
+            <a class="hero__button hero__button--primary" href="#donuts">
+              Voir nos donuts <i class="ri-arrow-right-line" aria-hidden="true"></i>
             </a>
-            <p class="footer__handwriting">Le goût du bonheur dans chaque gorgée ♡</p>
-            <span class="footer__slogan">Sip. Smile. Repeat.</span>
-         </div>
-
-         <div class="footer__content grid">
-            <div>
-               <h3 class="footer__title">Nos Réseaux</h3>
-               <div class="footer__social">
-                  <a href="https://wa.me/2250787501312" target="_blank" class="footer__social-link" title="WhatsApp"><i
-                        class="ri-whatsapp-fill"></i></a>
-                  <a href="https://www.tiktok.com/@roxaneakredjoro" target="_blank" class="footer__social-link"
-                     title="TikTok"><i class="ri-tiktok-fill"></i></a>
-
-               </div>
-               <span class="footer__handle">@DAREMA_HOUSE</span>
-            </div>
-
-            <div>
-               <h3 class="footer__title">Paiements Acceptés</h3>
-               <div class="footer__payments">
-
-               </div>
-               <span class="footer__pay-text">Wave • Orange Money </span>
-            </div>
-
-         </div>
+            <a class="hero__button" href="#bubble-tea">Découvrir les Bubble Tea</a>
+          </div>
+        </div>
+        <div class="hero__products" aria-label="Trois donuts de la carte">
+          <img src="assets/img/christmas/hero-donut-chocolat.png" alt="Donut au chocolat">
+          <img src="assets/img/christmas/hero-donut-speculos.png" alt="Donut aux spéculos">
+          <img src="assets/img/christmas/hero-donut-oreo.png" alt="Donut Oreo">
+        </div>
       </div>
+    </section>
 
-      <div class="footer__bottom">
-         <p>&#169; 2026 DAREMA TEA — Yamoussoukro, Côte d'Ivoire. Tous droits réservés.</p>
-         <p class="footer__credit">Site conçu par <a href="https://www.tiktok.com/@tguy225" target="_blank"
-               rel="noopener noreferrer" aria-label="Voir le TikTok de @tguy225">@tguy225</a></p>
+    <section class="section" id="donuts" aria-labelledby="donuts-title">
+      <h2 class="section__heading" id="donuts-title">
+        <span class="section__rule" aria-hidden="true"></span>
+        Nos Donuts
+        <i class="ri-heart-line" aria-hidden="true"></i>
+        <span class="section__rule" aria-hidden="true"></span>
+      </h2>
+      <p class="section__intro">Des mini donuts moelleux, gourmands et faits avec amour.</p>
+
+      <div class="product-grid">
+        <article class="product-card">
+          <img class="product-card__image product-card__image--donut" src="assets/img/christmas/cropped/donut-chocolat.png" alt="Donut nappé de chocolat" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Chocolat</h3>
+          <span class="product-card__price">1 500 FCFA</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="donut-chocolat" data-name="Donut Chocolat" data-price="1500" data-img="assets/img/christmas/cropped/donut-chocolat.png" data-category="Donuts">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image product-card__image--donut" src="assets/img/christmas/cropped/donut-speculos.png" alt="Donut aux spéculos" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Spéculos</h3>
+          <span class="product-card__price">2 000 FCFA</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="donut-speculos" data-name="Donut Spéculos" data-price="2000" data-img="assets/img/christmas/cropped/donut-speculos.png" data-category="Donuts">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image product-card__image--donut" src="assets/img/christmas/cropped/donut-oreo.png" alt="Donut au biscuit Oreo" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Oreo</h3>
+          <span class="product-card__price">2 000 FCFA</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="donut-oreo" data-name="Donut Oreo" data-price="2000" data-img="assets/img/christmas/cropped/donut-oreo.png" data-category="Donuts">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
       </div>
-   </footer>
+    </section>
 
-   <!--========== SCROLL UP ==========-->
-   <a href="#" class="scrollup" id="scroll-up">
-      <i class="ri-arrow-up-line"></i>
-   </a>
+    <section class="section section--cream" id="bubble-tea" aria-labelledby="bubble-title">
+      <h2 class="section__heading" id="bubble-title">
+        <span class="section__rule" aria-hidden="true"></span>
+        Nos Bubble Tea
+        <img src="assets/icons/christmas/heart.svg" alt="" aria-hidden="true">
+        <span class="section__rule" aria-hidden="true"></span>
+      </h2>
+      <p class="section__intro">Nos bubble teas frais et gourmands, avec des perles fondantes.</p>
 
-   <!--=============== SCROLLREVEAL ===============-->
-   <script src="assets/js/scrollreveal.min.js"></script>
+      <div class="product-grid">
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/boba-tea.png" alt="Boba Tea avec perles de tapioca" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Boba Tea</h3>
+          <p class="product-card__description">Lait + thé + perles</p>
+          <span class="product-card__price">2 500 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="boba-tea" data-name="Boba Tea" data-price="2500" data-img="assets/img/christmas/boba-tea.png" data-category="Bubble Tea">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/roi-du-cacao.png" alt="Roi du Cacao avec perles" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Roi du Cacao</h3>
+          <p class="product-card__description">Lait + cacao + perles</p>
+          <span class="product-card__price">3 000 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="roi-cacao" data-name="Roi du Cacao" data-price="3000" data-img="assets/img/christmas/roi-du-cacao.png" data-category="Bubble Tea">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/milkshake-oreo.png" alt="Milkshake Oreo" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Milkshake Oreo</h3>
+          <p class="product-card__description">Lait + Oreo + perles</p>
+          <span class="product-card__price">3 000 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="milkshake-oreo" data-name="Milkshake Oreo" data-price="3000" data-img="assets/img/christmas/milkshake-oreo.png" data-category="Milkshake">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/boba-cappuccino.png" alt="Boba Cappuccino au café avec perles" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Boba Cappuccino</h3>
+          <p class="product-card__description">Mousse de café + lait + perles</p>
+          <span class="product-card__price">2 500 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="boba-cappuccino" data-name="Boba Cappuccino" data-price="2500" data-img="assets/img/christmas/boba-cappuccino.png" data-category="Bubble Tea">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/bubble-tea-passion.png" alt="Bubble Tea passion et ananas" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Bubble Tea Passion</h3>
+          <p class="product-card__description">Jus passion + ananas + perles</p>
+          <span class="product-card__price">3 000 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="passion" data-name="Bubble Tea Passion" data-price="3000" data-img="assets/img/christmas/bubble-tea-passion.png" data-category="Bubble Tea">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+        <article class="product-card">
+          <img class="product-card__image" src="assets/img/christmas/bubble-speculos.png" alt="Bubble Tea aux spéculos" loading="lazy" decoding="async">
+          <h3 class="product-card__name">Bubble Spéculos</h3>
+          <p class="product-card__description">Lait + Spéculos + perles</p>
+          <span class="product-card__price">3 000 F</span>
+          <button class="product-card__order products__order-btn js-add-to-cart" type="button" data-id="bubble-speculos" data-name="Bubble Spéculos" data-price="3000" data-img="assets/img/christmas/bubble-speculos.png" data-category="Bubble Tea">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Ajouter au panier
+          </button>
+        </article>
+      </div>
+    </section>
 
-   <!--=============== SWIPER JS ===============-->
-   <script src="assets/js/swiper-bundle.min.js"></script>
+    <section class="section ingredients" id="recipe" aria-labelledby="ingredients-title">
+      <h2 class="section__heading" id="ingredients-title">
+        <span class="section__rule" aria-hidden="true"></span>
+        Des ingrédients choisis avec soin
+        <span class="section__rule" aria-hidden="true"></span>
+      </h2>
+      <ul class="ingredient-list">
+        <li class="ingredient">
+          <img src="assets/img/perles.jpg" alt="" loading="lazy" decoding="async">
+          <div><h3>Perles de tapioca fraîches</h3><p>Cuisinées chaque matin pour une texture tendre et caramélisée.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="assets/img/recipe-whipped-cream.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Crème fouettée &amp; coulis</h3><p>Une chantilly maison avec des coulis caramel ou chocolat.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="assets/img/cacao.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Cacao intense</h3><p>Une poudre de cacao riche et parfumée pour les amateurs de chocolat.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="cafe-grain.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Café &amp; mousse</h3><p>Une mousse de café onctueuse pour le Boba Cappuccino.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="assets/img/oreo.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Biscuits Oreo</h3><p>Des éclats croustillants pour une touche biscuitée généreuse.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="assets/img/passion.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Fruit de la passion</h3><p>Une saveur fruitée et acidulée dans notre Bubble Tea Passion.</p></div>
+        </li>
+        <li class="ingredient">
+          <img src="assets/img/biscoff.png" alt="" loading="lazy" decoding="async">
+          <div><h3>Biscuits spéculos</h3><p>La saveur épicée des spéculos dans notre Bubble Spéculos.</p></div>
+        </li>
+      </ul>
+    </section>
 
-   <!--=============== MAIN JS ===============-->
-   <script src="assets/js/main.js"></script>
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="contact__inner">
+        <h2 class="contact__title" id="contact-title">Le goût du bonheur dans chaque gorgée</h2>
+        <div class="contact__details">
+          <div class="contact__item">
+            <span class="contact__item-icon"><i class="ri-map-pin-fill" aria-hidden="true"></i></span>
+            <div><h3>Livraison</h3><p>Partout à Yamoussoukro : domicile, bureau et campus.</p></div>
+          </div>
+          <div class="contact__item">
+            <span class="contact__item-icon"><i class="ri-share-fill" aria-hidden="true"></i></span>
+            <div>
+              <h3>Suivez-nous</h3>
+              <div class="contact__socials">
+                <a class="contact__social-link" href="https://www.tiktok.com/@roxaneakredjoro" target="_blank" rel="noopener noreferrer" aria-label="DAREMA TEA sur TikTok">
+                  <i class="ri-tiktok-fill" aria-hidden="true"></i>
+                </a>
+                <a class="contact__social-link" href="https://wa.me/2250768081110" target="_blank" rel="noopener noreferrer" aria-label="Contacter DAREMA TEA sur WhatsApp">
+                  <i class="ri-whatsapp-fill" aria-hidden="true"></i>
+                </a>
+                <span>@DAREMA_HOUSE</span>
+              </div>
+            </div>
+          </div>
+          <div class="contact__item">
+            <span class="contact__item-icon"><i class="ri-bank-card-fill" aria-hidden="true"></i></span>
+            <div>
+              <h3>Paiement</h3>
+              <div class="contact__payment-methods" role="group" aria-label="Moyens de paiement acceptés">
+                <img class="contact__payment-logo" src="assets/img/pay_wave.png" alt="Wave">
+                <img class="contact__payment-logo" src="assets/img/pay_orange.png" alt="Orange Money">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-   <!--=============== PANIER & PRÉCOMMANDE JS ===============-->
-   <script src="assets/js/cart.js"></script>
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__phones">
+        <strong>Appelez-nous</strong>
+        <a class="footer__phone" href="tel:+2250768081110"><i class="ri-phone-fill" aria-hidden="true"></i>+225 07 68 08 11 10</a>
+      </div>
+      <p class="footer__location"><i class="ri-map-pin-fill" aria-hidden="true"></i>Yamoussoukro</p>
+      <p class="footer__slogan"><i class="ri-heart-3-fill" aria-hidden="true"></i>Vous servir, notre bonheur !<i class="ri-heart-3-fill" aria-hidden="true"></i></p>
+      <!-- <img class="footer__decor footer__gift" src="assets/img/christmas/cropped/cadeau-footer.png" alt="" aria-hidden="true"> -->
+      <img class="footer__decor footer__tree" src="assets/img/christmas/cropped/sapin-footer.png" alt="" aria-hidden="true">
+    </div>
+  </footer>
+  <div class="footer__legal">
+    <p>© 2026 DAREMA TEA — Yamoussoukro, Côte d'Ivoire. Tous droits réservés.</p>
+    <p>Site conçu par <a href="https://www.tiktok.com/@tguy225" target="_blank" rel="noopener noreferrer">@tguy225</a></p>
+  </div>
+
+  <a class="scrollup" href="#home" id="scroll-up" aria-label="Retour en haut de page">
+    <i class="ri-arrow-up-line" aria-hidden="true"></i>
+  </a>
+
+  <script src="assets/js/scrollreveal.min.js"></script>
+  <script src="assets/js/swiper-bundle.min.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/cart.js"></script>
 </body>
-
 </html>

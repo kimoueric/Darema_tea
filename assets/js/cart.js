@@ -7,7 +7,7 @@
   "use strict";
 
   // Constantes métier
-  const WHATSAPP_NUMBER = "2250787501312";
+  const WHATSAPP_NUMBER = "2250768081110";
   const SUPPLEMENT_PRICES = {
     chantilly: 500,
     tapioca: 500,
@@ -43,6 +43,11 @@
 
   // Stockage local
   const STORAGE_KEY = "darema_tea_order_v1";
+  const LEGACY_CART_IMAGE_PATHS = {
+    "donut-chocolat": "assets/img/christmas/cropped/donut-chocolat.png",
+    "donut-speculos": "assets/img/christmas/cropped/donut-speculos.png",
+    "donut-oreo": "assets/img/christmas/cropped/donut-oreo.png",
+  };
 
   function saveState() {
     try {
@@ -65,7 +70,12 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const data = JSON.parse(raw);
-        if (Array.isArray(data.items)) state.items = data.items;
+        if (Array.isArray(data.items)) {
+          state.items = data.items.map((item) => {
+            const image = LEGACY_CART_IMAGE_PATHS[item.id];
+            return image ? { ...item, img: image } : item;
+          });
+        }
         if (data.supplements) {
           state.supplements.chantilly = Number(data.supplements.chantilly) || 0;
           state.supplements.tapioca = Number(data.supplements.tapioca) || 0;
@@ -780,7 +790,7 @@
                                     <i class="ri-cup-line"></i>
                                 </div>
                                 <h4 class="cart-empty__title">Votre panier est vide</h4>
-                                <p class="cart-empty__text">Laissez-vous tenter par nos Bubble Teas artisanaux et boissons gourmandes préparées à Yamoussoukro !</p>
+                                <p class="cart-empty__text">Laissez-vous tenter par nos donuts et boissons gourmandes à Yamoussoukro !</p>
                                 <button type="button" class="cart-empty__btn" id="cart-browse-menu-btn">
                                     <i class="ri-restaurant-line"></i> Découvrir la carte
                                 </button>
@@ -793,7 +803,7 @@
                             <div class="cart-supplements" id="cart-supplements-section">
                                 <div class="cart-supplements__header">
                                     <h4 class="cart-supplements__title">
-                                        <i class="ri-sparkling-fill"></i> Personnalisez vos boissons
+                                        <i class="ri-sparkling-fill"></i> Personnalisez votre commande
                                     </h4>
                                     <p class="cart-supplements__subtitle">Ajoutez des toppings gourmands à votre commande :</p>
                                 </div>
@@ -981,7 +991,7 @@
                         <div id="cart-step1-footer">
                             <div class="cart-breakdown">
                                 <div class="cart-breakdown__row">
-                                    <span>Sous-total Bubble Teas</span>
+                                    <span>Sous-total des produits</span>
                                     <span id="cart-subtotal-val">0 FCFA</span>
                                 </div>
                                 <div class="cart-breakdown__row">

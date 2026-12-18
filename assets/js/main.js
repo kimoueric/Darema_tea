@@ -1,30 +1,71 @@
 /*=============== SHOW MENU ===============*/
 const navMenu = document.getElementById('nav-menu'),
       navToggle = document.getElementById('nav-toggle'),
-      navClose = document.getElementById('nav-close')
+      navClose = document.getElementById('nav-close'),
+      navScrim = document.getElementById('nav-scrim')
 
-/* Menu show */
-if(navToggle){
-    navToggle.addEventListener('click', () =>{
-        navMenu.classList.add('show-menu')
+const setMenuOpen = (isOpen, restoreFocus = false) => {
+    if (!navMenu || !navToggle) return
+
+    navMenu.classList.toggle('show-menu', isOpen)
+    document.body.classList.toggle('menu-open', isOpen)
+    navToggle.setAttribute('aria-expanded', String(isOpen))
+
+    if (isOpen) {
+        requestAnimationFrame(() => {
+            if (navMenu.classList.contains('show-menu')) navClose?.focus()
+        })
+    } else if (restoreFocus) {
+        navToggle.focus()
+    }
+}
+
+if (navToggle) {
+    navToggle.addEventListener('click', () => {
+        setMenuOpen(!navMenu?.classList.contains('show-menu'))
     })
 }
 
-/* Menu hidden */
-if(navClose){
-    navClose.addEventListener('click', () =>{
-        navMenu.classList.remove('show-menu')
-    })
+if (navClose) {
+    navClose.addEventListener('click', () => setMenuOpen(false, true))
+}
+
+if (navScrim) {
+    navScrim.addEventListener('click', () => setMenuOpen(false, true))
 }
 
 /*=============== REMOVE MENU MOBILE ===============*/
 const navLink = document.querySelectorAll('.nav__link')
+navLink.forEach(link => link.addEventListener('click', () => setMenuOpen(false)))
 
-const linkAction = () =>{
-    const navMenu = document.getElementById('nav-menu')
-    navMenu.classList.remove('show-menu')
-}
-navLink.forEach(n => n.addEventListener('click', linkAction))
+document.addEventListener('keydown', event => {
+    if (!navMenu?.classList.contains('show-menu')) return
+
+    if (event.key === 'Escape') {
+        setMenuOpen(false, true)
+        return
+    }
+
+    if (event.key !== 'Tab') return
+
+    const focusableItems = Array.from(navMenu.querySelectorAll('a[href], button:not([disabled])'))
+    const firstItem = focusableItems[0]
+    const lastItem = focusableItems[focusableItems.length - 1]
+
+    if (event.shiftKey && document.activeElement === firstItem) {
+        event.preventDefault()
+        lastItem.focus()
+    } else if (!event.shiftKey && document.activeElement === lastItem) {
+        event.preventDefault()
+        firstItem.focus()
+    }
+})
+
+window.addEventListener('resize', () => {
+    if (window.innerWidth > 1320 && navMenu?.classList.contains('show-menu')) {
+        setMenuOpen(false)
+    }
+})
 
 /*=============== ADD SHADOW HEADER ===============*/
 const shadowHeader = () =>{
