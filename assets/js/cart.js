@@ -7,7 +7,7 @@
   "use strict";
 
   // Constantes métier
-  const WHATSAPP_NUMBER = "2250768081110";
+  const WHATSAPP_NUMBER = "2250787501312";
   const SUPPLEMENT_PRICES = {
     chantilly: 500,
     tapioca: 500,
