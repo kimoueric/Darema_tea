@@ -500,6 +500,7 @@ button {
   margin-bottom: 0.15rem;
   object-fit: contain;
   filter: var(--shadow-img);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .product-card__image--donut {

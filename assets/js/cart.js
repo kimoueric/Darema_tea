@@ -20,6 +20,22 @@
     chantilly: "Chantilly",
     tapioca: "Extra tapioca",
   };
+  const PRODUCT_IMAGES = {
+    "roi-cacao": {
+      withoutChantilly: "assets/img/drink-roi-cacao-without-chantilly.png",
+      withChantilly: "assets/img/christmas/roi-du-cacao.png",
+    },
+    "milkshake-oreo": {
+      withoutChantilly:
+        "assets/img/drink-milkshake-oreo-wihtout-chantilly.png",
+      withChantilly: "assets/img/christmas/milkshake-oreo.png",
+    },
+    "bubble-speculos": {
+      withoutChantilly:
+        "assets/img/drink-biscoff-tea-without-chantilly.png",
+      withChantilly: "assets/img/drink-biscoff-tea.png",
+    },
+  };
   const ORDER_CUTOFF_MINUTES = 20 * 60;
   const DELIVERY_SLOTS = [
     { value: "15h00 – 16h00", endMinutes: 16 * 60 },
@@ -198,6 +214,35 @@
     };
   }
 
+  function getProductImage(productId, supplements, fallbackImage) {
+    const imageSet = PRODUCT_IMAGES[productId];
+    if (!imageSet) return fallbackImage;
+    const normalizedSupplements = normalizeSupplements(supplements);
+    return normalizedSupplements.chantilly > 0
+      ? imageSet.withChantilly
+      : imageSet.withoutChantilly;
+  }
+
+  function updateImageSource(imageElement, nextSource) {
+    if (!imageElement || !nextSource || imageElement.src.endsWith(nextSource)) {
+      return;
+    }
+    imageElement.style.opacity = "0";
+    imageElement.style.transform = "scale(0.97)";
+    window.setTimeout(() => {
+      imageElement.src = nextSource;
+      const revealImage = () => {
+        imageElement.style.opacity = "1";
+        imageElement.style.transform = "scale(1)";
+      };
+      if (imageElement.complete) {
+        revealImage();
+      } else {
+        imageElement.onload = revealImage;
+      }
+    }, 120);
+  }
+
   function getItemLineKey(item) {
     const supplements = normalizeSupplements(item.supplements);
     return `${item.id}|c${supplements.chantilly}|t${supplements.tapioca}`;
@@ -330,7 +375,11 @@
         id: product.id,
         name: product.name,
         price: Number(product.price) || 0,
-        img: product.img || "assets/img/drink-boba-tea.png",
+        img: getProductImage(
+          product.id,
+          supplements,
+          product.img || "assets/img/drink-boba-tea.png",
+        ),
         quantity: 1,
         category: product.category || "Bubble Tea",
         supplements,
@@ -396,12 +445,22 @@
 
     if (matchingItem) {
       matchingItem.quantity += quantityToMove;
+      matchingItem.img = getProductImage(
+        matchingItem.id,
+        nextSupplements,
+        matchingItem.img,
+      );
     } else {
       const nextItem = {
         ...sourceItem,
         quantity: quantityToMove,
         supplements: nextSupplements,
         lineKey: nextLineKey,
+        img: getProductImage(
+          sourceItem.id,
+          nextSupplements,
+          sourceItem.img,
+        ),
       };
       state.items.push(nextItem);
     }
@@ -1614,6 +1673,7 @@
         const descriptionElement = card.querySelector(
           ".product-card__description",
         );
+        const imageElement = card.querySelector(".product-card__image");
         const basePrice = Number(button.dataset.price) || 0;
         if (descriptionElement) {
           descriptionElement.dataset.baseDescription =
@@ -1645,6 +1705,24 @@
                 descriptionElement.textContent =
                   baseDescription +
                   (chantillySelected ? " + chantilly" : "");
+              }
+
+              if (imageElement) {
+                const selectedSupplements = {};
+                card
+                  .querySelectorAll("[data-supplement]")
+                  .forEach((supplementInput) => {
+                    selectedSupplements[supplementInput.dataset.supplement] =
+                      supplementInput.checked ? 1 : 0;
+                  });
+                updateImageSource(
+                  imageElement,
+                  getProductImage(
+                    button.dataset.id,
+                    selectedSupplements,
+                    button.dataset.img,
+                  ),
+                );
               }
             });
           });
