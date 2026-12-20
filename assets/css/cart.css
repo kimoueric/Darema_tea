@@ -385,6 +385,154 @@
   color: var(--text-color-light);
 }
 
+.cart-item__addons {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  margin-top: .1rem;
+  color: var(--accent-color-dark);
+  font-size: .72rem;
+}
+
+.cart-item__addons-title {
+  font-weight: var(--font-semi-bold);
+}
+
+.cart-item__addon-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .1rem .5rem;
+}
+
+.cart-item__addon-row strong {
+  font-weight: var(--font-semi-bold);
+  white-space: nowrap;
+}
+
+.cart-item__addons-empty {
+  color: var(--text-color-light);
+}
+
+.cart-item__edit-addons {
+  align-self: flex-start;
+  margin-top: .15rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--first-color);
+  font: inherit;
+  font-size: .75rem;
+  font-weight: var(--font-semi-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.cart-item__edit-addons:focus-visible,
+.cart-item__apply-addons:focus-visible {
+  outline: 2px solid var(--first-color);
+  outline-offset: 2px;
+}
+
+.cart-item__customizer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  min-width: 0;
+  margin-top: .35rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.cart-item__customizer[hidden] {
+  display: none;
+}
+
+.cart-item__customizer-help {
+  margin: 0;
+  color: var(--text-color);
+  font-size: .78rem;
+  line-height: 1.4;
+}
+
+.cart-item__customizer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.cart-item__customizer-option {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 36px;
+  padding: .35rem .55rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  color: var(--text-color);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.cart-item__customizer-option input {
+  accent-color: var(--first-color);
+}
+
+.cart-item__customizer-option strong {
+  color: var(--first-color);
+  font-weight: var(--font-semi-bold);
+  white-space: nowrap;
+}
+
+.cart-item__customizer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.cart-item__customizer-quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--text-color);
+  font-size: .75rem;
+}
+
+.cart-item__customizer-quantity input {
+  width: 3.5rem;
+  padding: .35rem .25rem;
+  border: 1px solid var(--border-color);
+  border-radius: .5rem;
+  color: var(--title-color);
+  font: inherit;
+  text-align: center;
+}
+
+.cart-item__apply-addons {
+  padding: .5rem .85rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--first-color);
+  color: var(--white-color);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: var(--font-semi-bold);
+  cursor: pointer;
+  transition: background-color .2s ease, transform .2s ease;
+}
+
+.cart-item__apply-addons:hover {
+  background: var(--first-color-alt);
+}
+
+.cart-item__apply-addons:active {
+  transform: translateY(1px);
+}
+
 .cart-item__stepper {
   display: inline-flex;
   align-items: center;
@@ -596,6 +744,31 @@
   font-size: 1.25rem;
 }
 
+.cart-breakdown__supplement-details {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  margin-top: -.15rem;
+  padding-left: .65rem;
+}
+
+.cart-breakdown__supplement-details[hidden] {
+  display: none;
+}
+
+.cart-breakdown__supplement-row {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--text-color-light);
+  font-size: .75rem;
+}
+
+.cart-breakdown__supplement-row span:last-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .cart-btn-primary {
   width: 100%;
   display: inline-flex;
@@ -668,7 +841,22 @@
   color: var(--first-color);
 }
 
-/*========== STEP 2 - DELIVERY & PRE-ORDER ==========*/
+/*========== STEP 2 - DELIVERY & ORDER ==========*/
+.order-closed-notice {
+  color: var(--title-color);
+  background-color: rgba(33, 72, 47, 0.08);
+  border: 1px solid var(--border-color);
+  border-radius: .75rem;
+  padding: .8rem 1rem;
+  margin: 0 0 1rem;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.order-closed-notice[hidden] {
+  display: none;
+}
+
 .delivery-notice {
   display: flex;
   gap: .75rem;

@@ -1,5 +1,5 @@
 /**
- * DAREMA TEA — Moteur de Panier & Précommande en ligne
+ * DAREMA TEA — Moteur de panier et de commande
  * Yamoussoukro, Côte d'Ivoire
  */
 
@@ -12,6 +12,22 @@
     chantilly: 500,
     tapioca: 500,
   };
+  const SUPPLEMENT_LABELS = {
+    chantilly: "Chantilly",
+    tapioca: "Perles de tapioca",
+  };
+  const SUPPLEMENT_CARD_LABELS = {
+    chantilly: "Chantilly",
+    tapioca: "Extra tapioca",
+  };
+  const ORDER_CUTOFF_MINUTES = 20 * 60;
+  const DELIVERY_SLOTS = [
+    { value: "15h00 – 16h00", endMinutes: 16 * 60 },
+    { value: "16h00 – 17h00", endMinutes: 17 * 60 },
+    { value: "17h00 – 18h00", endMinutes: 18 * 60 },
+    { value: "18h00 – 19h00", endMinutes: 19 * 60 },
+    { value: "19h00 – 20h00", endMinutes: 20 * 60 },
+  ];
   const ORDER_TIME_ZONE = "Africa/Abidjan";
   const ORDER_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
     timeZone: ORDER_TIME_ZONE,
@@ -37,7 +53,7 @@
       location: "",
       precision: "",
     },
-    deliverySlot: "13h00 – 14h00",
+    deliverySlot: DELIVERY_SLOTS[0].value,
     currentStep: 1, // 1: Panier, 2: Livraison, 3: Récapitulatif
   };
 
@@ -73,7 +89,13 @@
         if (Array.isArray(data.items)) {
           state.items = data.items.map((item) => {
             const image = LEGACY_CART_IMAGE_PATHS[item.id];
-            return image ? { ...item, img: image } : item;
+            const normalizedItem = {
+              ...item,
+              img: image || item.img,
+              supplements: normalizeSupplements(item.supplements),
+            };
+            normalizedItem.lineKey = getItemLineKey(normalizedItem);
+            return normalizedItem;
           });
         }
         if (data.supplements) {
@@ -95,38 +117,34 @@
     }
   }
 
-  /*===================================================================
-      4. RÈGLES MÉTIER : CALCUL AUTOMATIQUE DE LA DATE DE LIVRAISON
-      - Avant 19 h -> prise en compte le jour même
-      - À partir de 19 h -> prise en compte le lendemain
-      - Livraison le lendemain de la prise en compte, sauf le dimanche
-    ===================================================================*/
-  function calculateDeliveryDate(orderDate = new Date()) {
+  function getOrderDateParts(orderDate = new Date()) {
     const parts = Object.fromEntries(
       ORDER_TIME_FORMATTER.formatToParts(orderDate)
         .filter((part) => part.type !== "literal")
         .map((part) => [part.type, Number(part.value)]),
     );
-    const d = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12));
+    const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12));
 
-    // if (parts.hour >= 19) {
-    //     d.setUTCDate(d.getUTCDate() + 1);
-    // }
+    return {
+      ...parts,
+      date,
+      minuteOfDay: parts.hour * 60 + parts.minute,
+    };
+  }
 
-    const day = d.getUTCDay(); // 0: Dimanche, 1: Lundi, ..., 6: Samedi
-    let daysToAdd = 1;
-    if (day === 6) {
-      // Samedi -> livraison lundi (dimanche non travaillé).
-      daysToAdd = 2;
-    }
+  function getAvailableDeliverySlots(orderDate = new Date()) {
+    const { minuteOfDay } = getOrderDateParts(orderDate);
+    if (minuteOfDay >= ORDER_CUTOFF_MINUTES) return [];
 
-    if (day === 0) {
-      // Dimanche -> livraison lundi.
-      daysToAdd = 1;
-    }
+    return DELIVERY_SLOTS.filter((slot) => slot.endMinutes > minuteOfDay);
+  }
 
-    d.setUTCDate(d.getUTCDate() + daysToAdd);
-    return d;
+  function getOrdersClosedMessage() {
+    return "Les créneaux de livraison du jour sont terminés. Revenez demain pour commander.";
+  }
+
+  function calculateDeliveryDate(orderDate = new Date()) {
+    return getOrderDateParts(orderDate).date;
   }
 
   function formatDeliveryDate(date) {
@@ -158,10 +176,70 @@
     return chantilly + tapioca;
   }
 
+  function getSupplementTotals(items, legacySupplements = {}) {
+    const totals = {
+      chantilly: Number(legacySupplements.chantilly) || 0,
+      tapioca: Number(legacySupplements.tapioca) || 0,
+    };
+
+    items.forEach((item) => {
+      const itemSupplements = normalizeSupplements(item.supplements);
+      totals.chantilly += itemSupplements.chantilly * item.quantity;
+      totals.tapioca += itemSupplements.tapioca * item.quantity;
+    });
+
+    return totals;
+  }
+
+  function normalizeSupplements(supplements = {}) {
+    return {
+      chantilly: Math.max(0, Number(supplements.chantilly) || 0),
+      tapioca: Math.max(0, Number(supplements.tapioca) || 0),
+    };
+  }
+
+  function getItemLineKey(item) {
+    const supplements = normalizeSupplements(item.supplements);
+    return `${item.id}|c${supplements.chantilly}|t${supplements.tapioca}`;
+  }
+
+  function getItemSupplementText(item) {
+    const supplements = normalizeSupplements(item.supplements);
+    return Object.keys(SUPPLEMENT_LABELS)
+      .filter((type) => supplements[type] > 0)
+      .map((type) => `${SUPPLEMENT_LABELS[type]} × ${supplements[type]}`)
+      .join(" + ");
+  }
+
+  function getItemSupplementDetails(item) {
+    const supplements = normalizeSupplements(item.supplements);
+    return Object.keys(SUPPLEMENT_LABELS)
+      .filter((type) => supplements[type] > 0)
+      .map((type) => ({
+        label: SUPPLEMENT_LABELS[type],
+        quantity: supplements[type],
+        amountPerDrink: supplements[type] * SUPPLEMENT_PRICES[type],
+      }));
+  }
+
+  function getAvailableSupplementTypes(item) {
+    const addButton = Array.from(
+      document.querySelectorAll(".js-add-to-cart"),
+    ).find((button) => button.dataset.id === item.id);
+    const availableTypes = (addButton?.dataset.supplements || "")
+      .split(/\s+/)
+      .filter((type) => Object.keys(SUPPLEMENT_LABELS).includes(type));
+    const selectedTypes = Object.keys(SUPPLEMENT_LABELS).filter(
+      (type) => normalizeSupplements(item.supplements)[type] > 0,
+    );
+
+    return [...new Set([...availableTypes, ...selectedTypes])];
+  }
+
   function calculateTotal(items, supplements, deliveryFee = 0) {
     return (
       calculateSubtotal(items) +
-      calculateSupplementsTotal(supplements) +
+      calculateSupplementsTotal(getSupplementTotals(items, supplements)) +
       deliveryFee
     );
   }
@@ -187,25 +265,33 @@
     msg += "*COMMANDE*\n";
     order.items.forEach((item) => {
       const itemSubtotal = (item.price * item.quantity).toLocaleString("fr-FR");
-      msg += `- ${item.name} × ${item.quantity} — ${itemSubtotal} FCFA\n`;
+      const itemSupplements = getItemSupplementText(item);
+      const supplementText = itemSupplements
+        ? ` (${itemSupplements} par boisson)`
+        : "";
+      msg += `- ${item.name} × ${item.quantity}${supplementText} — ${itemSubtotal} FCFA\n`;
     });
 
-    const hasTapioca = (order.supplements.tapioca || 0) > 0;
-    const hasChantilly = (order.supplements.chantilly || 0) > 0;
+    const supplementTotals = getSupplementTotals(
+      order.items,
+      order.supplements,
+    );
+    const hasTapioca = supplementTotals.tapioca > 0;
+    const hasChantilly = supplementTotals.chantilly > 0;
 
     if (hasTapioca || hasChantilly) {
       msg += "\n*SUPPLÉMENTS*\n";
       if (hasTapioca) {
         const tapTotal = (
-          order.supplements.tapioca * SUPPLEMENT_PRICES.tapioca
+          supplementTotals.tapioca * SUPPLEMENT_PRICES.tapioca
         ).toLocaleString("fr-FR");
-        msg += `- Perles de tapioca × ${order.supplements.tapioca} — ${tapTotal} FCFA\n`;
+        msg += `- Perles de tapioca × ${supplementTotals.tapioca} — ${tapTotal} FCFA\n`;
       }
       if (hasChantilly) {
         const chanTotal = (
-          order.supplements.chantilly * SUPPLEMENT_PRICES.chantilly
+          supplementTotals.chantilly * SUPPLEMENT_PRICES.chantilly
         ).toLocaleString("fr-FR");
-        msg += `- Chantilly × ${order.supplements.chantilly} — ${chanTotal} FCFA\n`;
+        msg += `- Chantilly × ${supplementTotals.chantilly} — ${chanTotal} FCFA\n`;
       }
     }
 
@@ -227,8 +313,15 @@
       ACTIONS SUR LE PANIER
     ===================================================================*/
   function addItem(product) {
+      if (getAvailableDeliverySlots().length === 0) {
+        showToast(getOrdersClosedMessage());
+        return;
+      }
+
+    const supplements = normalizeSupplements(product.supplements);
+    const lineKey = getItemLineKey({ id: product.id, supplements });
     const existingIndex = state.items.findIndex(
-      (item) => item.id === product.id,
+      (item) => getItemLineKey(item) === lineKey,
     );
     if (existingIndex > -1) {
       state.items[existingIndex].quantity += 1;
@@ -240,6 +333,8 @@
         img: product.img || "assets/img/drink-boba-tea.png",
         quantity: 1,
         category: product.category || "Bubble Tea",
+        supplements,
+        lineKey,
       });
     }
     saveState();
@@ -248,23 +343,81 @@
     triggerBadgeAnimation();
   }
 
-  function updateItemQty(productId, delta) {
-    const item = state.items.find((i) => i.id === productId);
+  function updateItemQty(lineKey, delta) {
+    const item = state.items.find((i) => getItemLineKey(i) === lineKey);
     if (!item) return;
 
     item.quantity += delta;
     if (item.quantity <= 0) {
-      removeItem(productId);
+      removeItem(lineKey);
       return;
     }
     saveState();
     updateUI();
   }
 
-  function removeItem(productId) {
-    state.items = state.items.filter((i) => i.id !== productId);
+  function applyItemSupplements(lineKey, quantity, supplements) {
+    const sourceIndex = state.items.findIndex(
+      (item) => getItemLineKey(item) === lineKey,
+    );
+    const sourceItem = state.items[sourceIndex];
+    if (!sourceItem) return;
+
+    const quantityToMove = Number(quantity);
+    if (
+      !Number.isInteger(quantityToMove) ||
+      quantityToMove < 1 ||
+      quantityToMove > sourceItem.quantity
+    ) {
+      showToast(
+        `Choisissez un nombre de boissons compris entre 1 et ${sourceItem.quantity}.`,
+      );
+      return;
+    }
+
+    const nextSupplements = normalizeSupplements(supplements);
+    const nextLineKey = getItemLineKey({
+      id: sourceItem.id,
+      supplements: nextSupplements,
+    });
+    if (nextLineKey === lineKey) {
+      showToast("Ces suppléments sont déjà appliqués à cette quantité.");
+      return;
+    }
+
+    const matchingItem = state.items.find(
+      (item) => getItemLineKey(item) === nextLineKey,
+    );
+    sourceItem.quantity -= quantityToMove;
+    if (sourceItem.quantity === 0) state.items.splice(sourceIndex, 1);
+
+    if (matchingItem) {
+      matchingItem.quantity += quantityToMove;
+    } else {
+      const nextItem = {
+        ...sourceItem,
+        quantity: quantityToMove,
+        supplements: nextSupplements,
+        lineKey: nextLineKey,
+      };
+      state.items.push(nextItem);
+    }
+
     saveState();
     updateUI();
+    const drinkLabel = quantityToMove > 1 ? "boissons" : "boisson";
+    showToast(`Suppléments mis à jour pour ${quantityToMove} ${drinkLabel}.`);
+  }
+
+  function removeItem(lineKey) {
+    state.items = state.items.filter((i) => getItemLineKey(i) !== lineKey);
+    saveState();
+    updateUI();
+  }
+
+  function removeOneProduct(productId) {
+    const item = [...state.items].reverse().find((i) => i.id === productId);
+    if (item) updateItemQty(getItemLineKey(item), -1);
   }
 
   function toggleSupplement(type, isChecked) {
@@ -365,6 +518,24 @@
   function updateUI() {
     updateBadges();
     renderCurrentStep();
+    updateProductQuantities();
+  }
+
+  function updateProductQuantities() {
+    document.querySelectorAll(".product-card__quantity").forEach((control) => {
+      const productId = control.dataset.productId;
+      const quantity = state.items
+        .filter((item) => item.id === productId)
+        .reduce((total, item) => total + item.quantity, 0);
+      const quantityLabel = control.querySelector(
+        ".product-card__quantity-value",
+      );
+      const minusButton = control.querySelector(".js-product-minus");
+
+      if (quantityLabel) quantityLabel.textContent = quantity;
+      if (minusButton) minusButton.disabled = quantity === 0;
+      control.classList.toggle("has-items", quantity > 0);
+    });
   }
 
   function updateBadges() {
@@ -407,10 +578,41 @@
     const emptyEl = document.getElementById("cart-empty-state");
     const footerEl = document.getElementById("cart-step1-footer");
     const supplementsEl = document.getElementById("cart-supplements-section");
+    const availableSlots = getAvailableDeliverySlots();
+    const orderButton = document.getElementById("btn-to-step2");
+    const closedNotice = document.getElementById("orders-closed-notice");
+
+    if (orderButton) orderButton.disabled = availableSlots.length === 0;
+    if (closedNotice) {
+      closedNotice.hidden = availableSlots.length > 0;
+      closedNotice.textContent = getOrdersClosedMessage();
+    }
 
     const subtotal = calculateSubtotal(state.items);
-    const suppTotal = calculateSupplementsTotal(state.supplements);
+    const supplementTotals = getSupplementTotals(
+      state.items,
+      state.supplements,
+    );
+    const suppTotal = calculateSupplementsTotal(supplementTotals);
     const total = calculateTotal(state.items, state.supplements);
+    const supplementBreakdownEl = document.getElementById(
+      "cart-supplement-breakdown",
+    );
+
+    if (supplementBreakdownEl) {
+      supplementBreakdownEl.innerHTML = Object.keys(SUPPLEMENT_LABELS)
+        .filter((type) => supplementTotals[type] > 0)
+        .map(
+          (type) => `
+            <div class="cart-breakdown__supplement-row">
+              <span>${SUPPLEMENT_LABELS[type]} × ${supplementTotals[type]}</span>
+              <span>${formatMoney(supplementTotals[type] * SUPPLEMENT_PRICES[type])}</span>
+            </div>
+          `,
+        )
+        .join("");
+      supplementBreakdownEl.hidden = supplementBreakdownEl.childElementCount === 0;
+    }
 
     if (state.items.length === 0) {
       if (listEl) listEl.style.display = "none";
@@ -422,14 +624,23 @@
 
     if (emptyEl) emptyEl.style.display = "none";
     if (listEl) listEl.style.display = "flex";
-    if (supplementsEl) supplementsEl.style.display = "block";
+    if (supplementsEl) {
+      supplementsEl.style.display =
+        state.supplements.chantilly > 0 || state.supplements.tapioca > 0
+          ? "block"
+          : "none";
+    }
     if (footerEl) footerEl.style.display = "block";
 
     // Rendu des articles
     if (listEl) {
       listEl.innerHTML = state.items
         .map(
-          (item) => `
+          (item) => {
+            const itemSupplements = getItemSupplementDetails(item);
+            const availableSupplementTypes = getAvailableSupplementTypes(item);
+            const selectedSupplements = normalizeSupplements(item.supplements);
+            return `
                 <div class="cart-item" data-id="${item.id}">
                     <div class="cart-item__img-box">
                         <img src="${item.img}" alt="${item.name}" class="cart-item__img">
@@ -437,20 +648,58 @@
                     <div class="cart-item__details">
                         <h4 class="cart-item__name">${item.name}</h4>
                         <span class="cart-item__unit-price">${formatMoney(item.price)} l'unité</span>
-                        <div class="cart-item__stepper">
-                            <button type="button" class="cart-stepper__btn js-qty-minus" data-id="${item.id}" aria-label="Diminuer">−</button>
-                            <span class="cart-stepper__qty">${item.quantity}</span>
-                            <button type="button" class="cart-stepper__btn js-qty-plus" data-id="${item.id}" aria-label="Augmenter">+</button>
+                        <div class="cart-item__addons">
+                            <span class="cart-item__addons-title">Suppléments</span>
+                            ${itemSupplements.length
+                              ? itemSupplements.map((supplement) => `
+                                  <span class="cart-item__addon-row">
+                                      <span>${supplement.label} × ${supplement.quantity}</span>
+                                      <strong>+${formatMoney(supplement.amountPerDrink)} / boisson</strong>
+                                  </span>
+                              `).join("")
+                              : '<span class="cart-item__addons-empty">Aucun supplément</span>'}
                         </div>
+                        <div class="cart-item__stepper">
+                            <button type="button" class="cart-stepper__btn js-qty-minus" data-line-key="${getItemLineKey(item)}" aria-label="Diminuer ${item.name}">−</button>
+                            <span class="cart-stepper__qty">${item.quantity}</span>
+                            <button type="button" class="cart-stepper__btn js-qty-plus" data-line-key="${getItemLineKey(item)}" aria-label="Augmenter ${item.name}">+</button>
+                        </div>
+                        ${availableSupplementTypes.length
+                          ? `<button type="button" class="cart-item__edit-addons js-edit-item-supplements" data-line-key="${getItemLineKey(item)}" aria-expanded="false">Ajuster les suppléments</button>`
+                          : ""}
                     </div>
                     <div class="cart-item__right">
-                        <span class="cart-item__subtotal">${formatMoney(item.price * item.quantity)}</span>
-                        <button type="button" class="cart-item__remove js-remove-item" data-id="${item.id}" title="Supprimer">
+                        <span class="cart-item__subtotal">${formatMoney((item.price + calculateSupplementsTotal(item.supplements)) * item.quantity)}</span>
+                        <button type="button" class="cart-item__remove js-remove-item" data-line-key="${getItemLineKey(item)}" title="Supprimer ${item.name}" aria-label="Supprimer ${item.name}">
                             <i class="ri-delete-bin-line"></i>
                         </button>
                     </div>
+                    ${availableSupplementTypes.length
+                      ? `
+                        <div class="cart-item__customizer" hidden>
+                            <p class="cart-item__customizer-help">Choisissez les suppléments et le nombre de boissons à modifier. Le reste restera inchangé.</p>
+                            <div class="cart-item__customizer-options">
+                                ${availableSupplementTypes.map((type) => `
+                                    <label class="cart-item__customizer-option">
+                                        <input type="checkbox" data-cart-supplement="${type}" aria-label="${SUPPLEMENT_LABELS[type]} pour ${item.name}" ${selectedSupplements[type] > 0 ? "checked" : ""}>
+                                        <span>${SUPPLEMENT_LABELS[type]}</span>
+                                        <strong>+${formatMoney(SUPPLEMENT_PRICES[type])}</strong>
+                                    </label>
+                                `).join("")}
+                            </div>
+                            <div class="cart-item__customizer-actions">
+                                <label class="cart-item__customizer-quantity">
+                                    <span>Quantité à modifier</span>
+                                    <input type="number" class="js-supplement-apply-quantity" min="1" max="${item.quantity}" value="1" aria-label="Nombre de boissons à modifier pour ${item.name}">
+                                </label>
+                                <button type="button" class="cart-item__apply-addons js-apply-item-supplements" data-line-key="${getItemLineKey(item)}">Appliquer</button>
+                            </div>
+                        </div>
+                      `
+                      : ""}
                 </div>
-            `,
+            `;
+          },
         )
         .join("");
     }
@@ -481,10 +730,14 @@
     if (totalEl) totalEl.textContent = formatMoney(total);
   }
 
-  /* Étape 2 : Livraison & Précommande */
+  /* Étape 2 : Livraison et créneau */
   function renderStep2() {
     const nextDeliveryDate = calculateDeliveryDate();
     const formattedDate = formatDeliveryDate(nextDeliveryDate);
+    const availableSlots = getAvailableDeliverySlots();
+    const availableSlotValues = new Set(
+      availableSlots.map((slot) => slot.value),
+    );
 
     // Date calculée
     const dateEl = document.getElementById("delivery-date-display");
@@ -507,11 +760,28 @@
     if (inputPrecision && !inputPrecision.value)
       inputPrecision.value = state.customer.precision;
 
-    // Créneau sélectionné
+    if (!availableSlotValues.has(state.deliverySlot)) {
+      state.deliverySlot = availableSlots[0]?.value || "";
+    }
+
+    // Créneaux encore disponibles aujourd'hui
     const slotRadios = document.querySelectorAll('input[name="delivery-slot"]');
     slotRadios.forEach((radio) => {
+      const slotContainer = radio.closest(".delivery-slot-item");
+      const isAvailable = availableSlotValues.has(radio.value);
+      radio.disabled = !isAvailable;
+      if (slotContainer) slotContainer.hidden = !isAvailable;
       radio.checked = radio.value === state.deliverySlot;
     });
+
+    const closedNotice = document.getElementById("delivery-closed-notice");
+    if (closedNotice) {
+      closedNotice.hidden = availableSlots.length > 0;
+      closedNotice.textContent = getOrdersClosedMessage();
+    }
+
+    const continueButton = document.getElementById("btn-to-step3");
+    if (continueButton) continueButton.disabled = availableSlots.length === 0;
 
     // Total dans le bouton step 2
     const total = calculateTotal(state.items, state.supplements);
@@ -532,30 +802,33 @@
         .map(
           (item) => `
                 <div class="recap-item-row">
-                    <span class="recap-item-row__name">${item.name} × ${item.quantity}</span>
+                    <span class="recap-item-row__name">${item.name} × ${item.quantity}${getItemSupplementText(item) ? ` (${getItemSupplementText(item)} par boisson)` : ""}</span>
                     <span class="recap-item-row__dots"></span>
-                    <span class="recap-item-row__price">${formatMoney(item.price * item.quantity)}</span>
+                    <span class="recap-item-row__price">${formatMoney((item.price + calculateSupplementsTotal(item.supplements)) * item.quantity)}</span>
                 </div>
             `,
         )
         .join("");
 
-      // Suppléments si présents
-      if (state.supplements.tapioca > 0) {
+      const supplementTotals = getSupplementTotals(
+        state.items,
+        state.supplements,
+      );
+      if (supplementTotals.tapioca > 0) {
         html += `
                     <div class="recap-item-row">
-                        <span class="recap-item-row__name">Perles de tapioca × ${state.supplements.tapioca}</span>
+                        <span class="recap-item-row__name">Perles de tapioca × ${supplementTotals.tapioca}</span>
                         <span class="recap-item-row__dots"></span>
-                        <span class="recap-item-row__price">+ ${formatMoney(state.supplements.tapioca * SUPPLEMENT_PRICES.tapioca)}</span>
+                        <span class="recap-item-row__price">Inclus dans les boissons</span>
                     </div>
                 `;
       }
-      if (state.supplements.chantilly > 0) {
+      if (supplementTotals.chantilly > 0) {
         html += `
                     <div class="recap-item-row">
-                        <span class="recap-item-row__name">Chantilly × ${state.supplements.chantilly}</span>
+                        <span class="recap-item-row__name">Chantilly × ${supplementTotals.chantilly}</span>
                         <span class="recap-item-row__dots"></span>
-                        <span class="recap-item-row__price">+ ${formatMoney(state.supplements.chantilly * SUPPLEMENT_PRICES.chantilly)}</span>
+                        <span class="recap-item-row__price">Inclus dans les boissons</span>
                     </div>
                 `;
       }
@@ -593,6 +866,25 @@
       VALIDATION DU FORMULAIRE DE LIVRAISON (STEP 2 -> STEP 3)
     ===================================================================*/
   function validateAndProceedToStep3() {
+      const availableSlots = getAvailableDeliverySlots();
+      if (availableSlots.length === 0) {
+        goToStep(1);
+        showToast(getOrdersClosedMessage());
+        return;
+      }
+
+      const selectedSlot = document.querySelector(
+        'input[name="delivery-slot"]:checked',
+      );
+      if (
+        !selectedSlot ||
+        !availableSlots.some((slot) => slot.value === selectedSlot.value)
+      ) {
+        renderStep2();
+        showToast("Ce créneau vient de se terminer. Choisissez un créneau encore disponible.");
+        return;
+      }
+
     const inputName = document.getElementById("delivery-name");
     const inputPhone = document.getElementById("delivery-phone");
     const inputLocation = document.getElementById("delivery-location");
@@ -645,12 +937,7 @@
       : "";
 
     // Récupérer le créneau
-    const selectedSlot = document.querySelector(
-      'input[name="delivery-slot"]:checked',
-    );
-    if (selectedSlot) {
-      state.deliverySlot = selectedSlot.value;
-    }
+    state.deliverySlot = selectedSlot.value;
 
     saveState();
     goToStep(3);
@@ -660,6 +947,18 @@
       FINALISATION ET ENVOI WHATSAPP
     ===================================================================*/
   function finalizeWhatsAppOrder() {
+      const availableSlots = getAvailableDeliverySlots();
+      if (availableSlots.length === 0) {
+        goToStep(1);
+        showToast(getOrdersClosedMessage());
+        return;
+      }
+      if (!availableSlots.some((slot) => slot.value === state.deliverySlot)) {
+        goToStep(2);
+        showToast("Ce créneau vient de se terminer. Choisissez un créneau encore disponible.");
+        return;
+      }
+
     const nextDeliveryDate = calculateDeliveryDate();
     const formattedDate = formatDeliveryDate(nextDeliveryDate);
     const total = calculateTotal(state.items, state.supplements);
@@ -751,7 +1050,7 @@
                         <div class="cart-header__top">
                             <div class="cart-header__title-group">
                                 <i class="ri-drinks-2-fill cart-header__icon"></i>
-                                <h3 class="cart-header__title">Précommande DAREMA</h3>
+                                <h3 class="cart-header__title">Commande DAREMA</h3>
                                 <span class="cart-header__count" id="cart-header-count"></span>
                             </div>
                             <button type="button" class="cart-header__close" id="cart-close-btn" aria-label="Fermer le panier">
@@ -846,8 +1145,7 @@
 
                         <!-- ================= ÉTAPE 2 : LIVRAISON & CRÉNEAU ================= -->
                         <div class="cart-view" id="cart-view-2">
-                            <!-- Preorder info notice -->
-                         
+                            <p class="order-closed-notice" id="delivery-closed-notice" role="status" hidden></p>
                             <!-- Calculated delivery date -->
                             <div class="delivery-date-card">
                                 <span class="delivery-date-card__sub">
@@ -864,24 +1162,24 @@
                             </h4>
                             <div class="delivery-slots-grid">
                                 <div class="delivery-slot-item">
-                                    <input type="radio" name="delivery-slot" id="slot-1" value="13h00 – 14h00" checked>
-                                    <label for="slot-1"><i class="ri-time-line"></i> 13h00 – 14h00</label>
+                                    <input type="radio" name="delivery-slot" id="slot-1" value="15h00 – 16h00" checked>
+                                    <label for="slot-1"><i class="ri-time-line"></i> 15h00 – 16h00</label>
                                 </div>
                                 <div class="delivery-slot-item">
-                                    <input type="radio" name="delivery-slot" id="slot-2" value="14h00 – 15h00">
-                                    <label for="slot-2"><i class="ri-time-line"></i> 14h00 – 15h00</label>
+                                    <input type="radio" name="delivery-slot" id="slot-2" value="16h00 – 17h00">
+                                    <label for="slot-2"><i class="ri-time-line"></i> 16h00 – 17h00</label>
                                 </div>
                                 <div class="delivery-slot-item">
-                                    <input type="radio" name="delivery-slot" id="slot-3" value="15h00 – 16h00">
-                                    <label for="slot-3"><i class="ri-time-line"></i> 15h00 – 16h00</label>
+                                    <input type="radio" name="delivery-slot" id="slot-3" value="17h00 – 18h00">
+                                    <label for="slot-3"><i class="ri-time-line"></i> 17h00 – 18h00</label>
                                 </div>
                                 <div class="delivery-slot-item">
-                                    <input type="radio" name="delivery-slot" id="slot-4" value="16h00 – 17h00">
-                                    <label for="slot-4"><i class="ri-time-line"></i> 16h00 – 17h00</label>
+                                    <input type="radio" name="delivery-slot" id="slot-4" value="18h00 – 19h00">
+                                    <label for="slot-4"><i class="ri-time-line"></i> 18h00 – 19h00</label>
                                 </div>
                                 <div class="delivery-slot-item">
-                                    <input type="radio" name="delivery-slot" id="slot-5" value="17h00 – 18h00">
-                                    <label for="slot-5"><i class="ri-time-line"></i> 17h00 – 18h00</label>
+                                    <input type="radio" name="delivery-slot" id="slot-5" value="19h00 – 20h00">
+                                    <label for="slot-5"><i class="ri-time-line"></i> 19h00 – 20h00</label>
                                 </div>
                             </div>
 
@@ -964,7 +1262,7 @@
                                         <div class="recap-delivery-item">
                                             <i class="ri-time-line"></i>
                                             <div>
-                                                <strong>Créneau :</strong> <span id="recap-delivery-slot">13h00 – 14h00</span>
+                                                <strong>Créneau :</strong> <span id="recap-delivery-slot">15h00 – 16h00</span>
                                             </div>
                                         </div>
                                         <div class="recap-delivery-item">
@@ -998,11 +1296,13 @@
                                     <span>Suppléments</span>
                                     <span id="cart-supplements-val">0 FCFA</span>
                                 </div>
+                                <div class="cart-breakdown__supplement-details" id="cart-supplement-breakdown" aria-live="polite" hidden></div>
                                 <div class="cart-breakdown__row cart-breakdown__row--total">
-                                    <span>Total précommande</span>
+                                    <span>Total commande</span>
                                     <span id="cart-total-val">0 FCFA</span>
                                 </div>
                             </div>
+                            <p class="order-closed-notice" id="orders-closed-notice" role="status" hidden></p>
                             <button type="button" class="cart-btn-primary" id="btn-to-step2">
                                 Passer à la livraison <i class="ri-arrow-right-line"></i>
                             </button>
@@ -1082,6 +1382,11 @@
     if (btnToStep2) {
       btnToStep2.addEventListener("click", () => {
         if (state.items.length === 0) return;
+        if (getAvailableDeliverySlots().length === 0) {
+          renderStep1();
+          showToast(getOrdersClosedMessage());
+          return;
+        }
         goToStep(2);
       });
     }
@@ -1160,13 +1465,37 @@
         const target = e.target.closest("button");
         if (!target) return;
 
-        const id = target.dataset.id;
+        const lineKey = target.dataset.lineKey;
         if (target.classList.contains("js-qty-plus")) {
-          updateItemQty(id, 1);
+          updateItemQty(lineKey, 1);
         } else if (target.classList.contains("js-qty-minus")) {
-          updateItemQty(id, -1);
+          updateItemQty(lineKey, -1);
         } else if (target.classList.contains("js-remove-item")) {
-          removeItem(id);
+          removeItem(lineKey);
+        } else if (target.classList.contains("js-edit-item-supplements")) {
+          const itemCard = target.closest(".cart-item");
+          const editor = itemCard?.querySelector(".cart-item__customizer");
+          if (!editor) return;
+
+          editor.hidden = !editor.hidden;
+          target.setAttribute("aria-expanded", String(!editor.hidden));
+          if (!editor.hidden) {
+            editor.querySelector('input[type="checkbox"]')?.focus();
+          }
+        } else if (target.classList.contains("js-apply-item-supplements")) {
+          const itemCard = target.closest(".cart-item");
+          const quantityInput = itemCard?.querySelector(
+            ".js-supplement-apply-quantity",
+          );
+          if (!itemCard || !quantityInput) return;
+
+          const supplements = {};
+          itemCard
+            .querySelectorAll("[data-cart-supplement]")
+            .forEach((input) => {
+              supplements[input.dataset.cartSupplement] = input.checked ? 1 : 0;
+            });
+          applyItemSupplements(lineKey, quantityInput.value, supplements);
         }
       });
     }
@@ -1204,18 +1533,88 @@
   }
 
   function bindAddToCartButtons() {
-    document.querySelectorAll(".js-add-to-cart").forEach((button) => {
-      button.addEventListener("click", (e) => {
-        e.preventDefault();
-        const product = {
+    document.querySelectorAll(".product-card").forEach((card) => {
+      const button = card.querySelector(".js-add-to-cart");
+      if (!button) return;
+
+      const addProduct = () => {
+        const selectedSupplements = {};
+        card.querySelectorAll("[data-supplement]").forEach((input) => {
+          selectedSupplements[input.dataset.supplement] = input.checked ? 1 : 0;
+        });
+
+        addItem({
           id: button.dataset.id,
           name: button.dataset.name,
           price: Number(button.dataset.price),
           img: button.dataset.img,
           category: button.dataset.category,
-        };
-        addItem(product);
+          supplements: selectedSupplements,
+        });
+      };
+
+      button.addEventListener("click", (e) => {
+        e.preventDefault();
+        addProduct();
       });
+
+      card.addEventListener("click", (event) => {
+        if (!window.matchMedia("(max-width: 640px)").matches) return;
+        if (
+          event.target.closest(
+            "button, a, input, label, .product-card__addons",
+          )
+        ) {
+          return;
+        }
+        addProduct();
+      });
+
+      const minusButton = card.querySelector(".js-product-minus");
+      if (minusButton) {
+        minusButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          removeOneProduct(button.dataset.id);
+        });
+      }
+    });
+  }
+
+  function injectProductControls() {
+    document.querySelectorAll(".product-card").forEach((card) => {
+      const button = card.querySelector(".js-add-to-cart");
+      if (!button) return;
+
+      const allowedSupplements = (button.dataset.supplements || "")
+        .split(/\s+/)
+        .filter((type) => SUPPLEMENT_LABELS[type]);
+      if (allowedSupplements.length > 0) {
+        const options = document.createElement("div");
+        options.className = "product-card__addons";
+        options.setAttribute("aria-label", `Suppléments pour ${button.dataset.name}`);
+        options.innerHTML = allowedSupplements
+          .map(
+            (type) => `
+              <label class="product-addon" title="${SUPPLEMENT_LABELS[type]} +${SUPPLEMENT_PRICES[type]} FCFA">
+                <input type="checkbox" data-supplement="${type}">
+                <span>${SUPPLEMENT_CARD_LABELS[type]}</span>
+                <strong>+${SUPPLEMENT_PRICES[type]} F</strong>
+              </label>
+            `,
+          )
+          .join("");
+        button.insertAdjacentElement("beforebegin", options);
+      }
+
+      const quantity = document.createElement("div");
+      quantity.className = "product-card__quantity";
+      quantity.dataset.productId = button.dataset.id;
+      quantity.innerHTML = `
+        <button type="button" class="product-card__quantity-minus js-product-minus" aria-label="Retirer une unité de ${button.dataset.name}" disabled>−</button>
+        <span class="product-card__quantity-value" aria-live="polite">0</span>
+        <span class="product-card__quantity-label">au panier</span>
+      `;
+      button.insertAdjacentElement("beforebegin", quantity);
     });
   }
 
@@ -1225,6 +1624,7 @@
   function init() {
     loadState();
     injectCartElements();
+    injectProductControls();
     setupEventListeners();
     updateUI();
   }
@@ -1247,6 +1647,7 @@
     goToStep,
     calculateDeliveryDate,
     formatDeliveryDate,
+    getAvailableDeliverySlots,
     generateWhatsAppMessage,
     getState: () => ({ ...state }),
   };
