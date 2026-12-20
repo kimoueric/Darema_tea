@@ -339,6 +339,9 @@
     }
     saveState();
     updateUI();
+    if (typeof navigator.vibrate === "function") {
+      navigator.vibrate(20);
+    }
     showToast(`✓ ${product.name} ajouté au panier !`);
     triggerBadgeAnimation();
   }
