@@ -13,11 +13,11 @@
     tapioca: 500,
   };
   const SUPPLEMENT_LABELS = {
-    chantilly: "Extra chantilly",
+    chantilly: "Chantilly",
     tapioca: "Perles de tapioca",
   };
   const SUPPLEMENT_CARD_LABELS = {
-    chantilly: "Extra chantilly",
+    chantilly: "Chantilly",
     tapioca: "Extra tapioca",
   };
   const ORDER_CUTOFF_MINUTES = 20 * 60;
@@ -291,7 +291,7 @@
         const chanTotal = (
           supplementTotals.chantilly * SUPPLEMENT_PRICES.chantilly
         ).toLocaleString("fr-FR");
-        msg += `- Extra chantilly × ${supplementTotals.chantilly} — ${chanTotal} FCFA\n`;
+        msg += `- Chantilly × ${supplementTotals.chantilly} — ${chanTotal} FCFA\n`;
       }
     }
 
@@ -340,7 +340,7 @@
     saveState();
     updateUI();
     if (typeof navigator.vibrate === "function") {
-      navigator.vibrate(20);
+      navigator.vibrate([60, 30, 60]);
     }
     showToast(`✓ ${product.name} ajouté au panier !`);
     triggerBadgeAnimation();
@@ -831,7 +831,7 @@
       if (supplementTotals.chantilly > 0) {
         html += `
                     <div class="recap-item-row">
-                        <span class="recap-item-row__name">Extra chantilly × ${supplementTotals.chantilly}</span>
+                        <span class="recap-item-row__name">Chantilly × ${supplementTotals.chantilly}</span>
                         <span class="recap-item-row__dots"></span>
                         <span class="recap-item-row__price">Inclus dans les boissons</span>
                     </div>
@@ -1118,7 +1118,7 @@
                                         <div class="cart-supplement-card__left">
                                             <input type="checkbox" id="supp-chantilly-check" class="cart-supplement-card__checkbox">
                                             <div class="cart-supplement-card__info">
-                                                <span class="cart-supplement-card__name">Extra chantilly</span>
+                                                <span class="cart-supplement-card__name">Chantilly</span>
                                                 <span class="cart-supplement-card__price">+500 FCFA</span>
                                             </div>
                                         </div>
@@ -1611,7 +1611,14 @@
         button.insertAdjacentElement("beforebegin", options);
 
         const priceElement = card.querySelector(".product-card__price");
+        const descriptionElement = card.querySelector(
+          ".product-card__description",
+        );
         const basePrice = Number(button.dataset.price) || 0;
+        if (descriptionElement) {
+          descriptionElement.dataset.baseDescription =
+            descriptionElement.textContent.trim();
+        }
         if (priceElement) {
           priceElement.dataset.basePrice = String(basePrice);
           priceElement.setAttribute("aria-live", "polite");
@@ -1628,6 +1635,17 @@
               );
               priceElement.textContent =
                 (basePrice + supplementsTotal).toLocaleString("fr-FR") + " F";
+
+              if (descriptionElement) {
+                const baseDescription =
+                  descriptionElement.dataset.baseDescription || "";
+                const chantillySelected = card.querySelector(
+                  '[data-supplement="chantilly"]:checked',
+                );
+                descriptionElement.textContent =
+                  baseDescription +
+                  (chantillySelected ? " + chantilly" : "");
+              }
             });
           });
         }
