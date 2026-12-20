@@ -13,11 +13,11 @@
     tapioca: 500,
   };
   const SUPPLEMENT_LABELS = {
-    chantilly: "Chantilly",
+    chantilly: "Extra chantilly",
     tapioca: "Perles de tapioca",
   };
   const SUPPLEMENT_CARD_LABELS = {
-    chantilly: "Chantilly",
+    chantilly: "Extra chantilly",
     tapioca: "Extra tapioca",
   };
   const ORDER_CUTOFF_MINUTES = 20 * 60;
@@ -291,7 +291,7 @@
         const chanTotal = (
           supplementTotals.chantilly * SUPPLEMENT_PRICES.chantilly
         ).toLocaleString("fr-FR");
-        msg += `- Chantilly × ${supplementTotals.chantilly} — ${chanTotal} FCFA\n`;
+        msg += `- Extra chantilly × ${supplementTotals.chantilly} — ${chanTotal} FCFA\n`;
       }
     }
 
@@ -829,7 +829,7 @@
       if (supplementTotals.chantilly > 0) {
         html += `
                     <div class="recap-item-row">
-                        <span class="recap-item-row__name">Chantilly × ${supplementTotals.chantilly}</span>
+                        <span class="recap-item-row__name">Extra chantilly × ${supplementTotals.chantilly}</span>
                         <span class="recap-item-row__dots"></span>
                         <span class="recap-item-row__price">Inclus dans les boissons</span>
                     </div>
@@ -1116,7 +1116,7 @@
                                         <div class="cart-supplement-card__left">
                                             <input type="checkbox" id="supp-chantilly-check" class="cart-supplement-card__checkbox">
                                             <div class="cart-supplement-card__info">
-                                                <span class="cart-supplement-card__name">Chantilly Gourmande</span>
+                                                <span class="cart-supplement-card__name">Extra chantilly</span>
                                                 <span class="cart-supplement-card__price">+500 FCFA</span>
                                             </div>
                                         </div>
