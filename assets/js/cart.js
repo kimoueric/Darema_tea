@@ -643,6 +643,8 @@
             const itemSupplements = getItemSupplementDetails(item);
             const availableSupplementTypes = getAvailableSupplementTypes(item);
             const selectedSupplements = normalizeSupplements(item.supplements);
+            const unitPriceWithSupplements =
+              item.price + calculateSupplementsTotal(item.supplements);
             return `
                 <div class="cart-item" data-id="${item.id}">
                     <div class="cart-item__img-box">
@@ -650,7 +652,7 @@
                     </div>
                     <div class="cart-item__details">
                         <h4 class="cart-item__name">${item.name}</h4>
-                        <span class="cart-item__unit-price">${formatMoney(item.price)} l'unité</span>
+                        <span class="cart-item__unit-price">${formatMoney(unitPriceWithSupplements)} l'unité</span>
                         <div class="cart-item__addons">
                             <span class="cart-item__addons-title">Suppléments</span>
                             ${itemSupplements.length
@@ -1607,6 +1609,28 @@
           )
           .join("");
         button.insertAdjacentElement("beforebegin", options);
+
+        const priceElement = card.querySelector(".product-card__price");
+        const basePrice = Number(button.dataset.price) || 0;
+        if (priceElement) {
+          priceElement.dataset.basePrice = String(basePrice);
+          priceElement.setAttribute("aria-live", "polite");
+
+          card.querySelectorAll("[data-supplement]").forEach((input) => {
+            input.addEventListener("change", () => {
+              const supplementsTotal = Array.from(
+                card.querySelectorAll("[data-supplement]:checked"),
+              ).reduce(
+                (total, supplementInput) =>
+                  total +
+                  (SUPPLEMENT_PRICES[supplementInput.dataset.supplement] || 0),
+                0,
+              );
+              priceElement.textContent =
+                (basePrice + supplementsTotal).toLocaleString("fr-FR") + " F";
+            });
+          });
+        }
       }
 
       const quantity = document.createElement("div");
