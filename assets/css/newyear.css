@@ -1,0 +1,40 @@
+/* Thème Nouvel An : se charge après christmas.css.
+   Pour l'enlever, retirer sa ligne <link> dans index.html (et restaurer les textes). */
+:root {
+  --first-color: #16205c;
+  --first-color-alt: #0d1440;
+  --first-color-dark: #080d2b;
+  --first-color-light: #35469e;
+  --accent-color: #ffc93c;
+  --accent-color-dark: #16205c;
+}
+
+::-webkit-scrollbar-thumb { background: var(--first-color); }
+
+.hero { background-image: url("../vectors/newyear/hero.svg"); }
+.footer { background-image: url("../vectors/newyear/footer.svg"); }
+
+.hero__title .hero__noel {
+  color: var(--accent-color);
+  font-size: clamp(3.8rem, 9vw, 7.4rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hero__year {
+  margin: 0.4rem 0 0 2%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+}
+
+.hero__gift { width: clamp(90px, 12vw, 160px); }
+
+@media (max-width: 900px) {
+  .hero__year { margin-inline: auto; padding-left: 0.5em; }
+}
+
+@media (max-width: 640px) {
+  .hero { background-image: url("../vectors/newyear/hero-mobile.svg"); }
+  .hero__gift { display: none; }
+}

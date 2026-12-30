@@ -1441,3 +1441,31 @@
 .products__order-btn:active {
   transform: translateY(0);
 }
+
+.products__order-btn:disabled,
+.products__order-btn:disabled:hover,
+.product-card__order:disabled,
+.product-card__order:disabled:hover {
+  border-color: #9b9b9b;
+  background: #9b9b9b;
+  color: #fff;
+  cursor: not-allowed;
+  opacity: .75;
+  transform: none;
+  box-shadow: none;
+}
+
+.orders-availability {
+  margin: 0 0 1rem;
+  padding: .8rem 1rem;
+  border: 1px solid #e5bb45;
+  border-radius: .75rem;
+  background: #fff3cd;
+  color: #5c4600;
+  text-align: center;
+  font-weight: var(--font-semi-bold);
+}
+
+.orders-availability[hidden] {
+  display: none;
+}

@@ -159,6 +159,25 @@
     return "Les créneaux de livraison du jour sont terminés. Revenez demain pour commander.";
   }
 
+  function updateOrderAvailability() {
+    const ordersClosed = getAvailableDeliverySlots().length === 0;
+    const checkoutButton = document.getElementById("btn-to-step2");
+    const closedNotice = document.getElementById("orders-closed-notice");
+
+    document.querySelectorAll(".js-add-to-cart").forEach((button) => {
+      button.disabled = ordersClosed;
+    });
+    document.querySelectorAll("[data-order-availability]").forEach((notice) => {
+      notice.hidden = !ordersClosed;
+      notice.textContent = ordersClosed ? getOrdersClosedMessage() : "";
+    });
+    if (checkoutButton) checkoutButton.disabled = ordersClosed;
+    if (closedNotice) {
+      closedNotice.hidden = !ordersClosed;
+      closedNotice.textContent = getOrdersClosedMessage();
+    }
+  }
+
   function calculateDeliveryDate(orderDate = new Date()) {
     return getOrderDateParts(orderDate).date;
   }
@@ -358,10 +377,11 @@
       ACTIONS SUR LE PANIER
     ===================================================================*/
   function addItem(product) {
-      if (getAvailableDeliverySlots().length === 0) {
-        showToast(getOrdersClosedMessage());
-        return;
-      }
+    if (getAvailableDeliverySlots().length === 0) {
+      updateOrderAvailability();
+      showToast(getOrdersClosedMessage());
+      return;
+    }
 
     const supplements = normalizeSupplements(product.supplements);
     const lineKey = getItemLineKey({ id: product.id, supplements });
@@ -1749,7 +1769,9 @@
     injectCartElements();
     injectProductControls();
     setupEventListeners();
+    updateOrderAvailability();
     updateUI();
+    window.setInterval(updateOrderAvailability, 60_000);
   }
 
   if (document.readyState === "loading") {

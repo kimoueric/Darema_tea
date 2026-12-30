@@ -1568,9 +1568,6 @@ button {
     font-size: 0.76rem;
   }
 
-  .scrollup {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
